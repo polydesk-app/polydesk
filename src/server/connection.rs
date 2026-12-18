@@ -3136,6 +3136,14 @@ impl Connection<'_> {
                         return false;
                     }
                     let (addr, _is_rdp) = Self::normalize_port_forward_target(&mut pf);
+                    let rules = Config::get_option(keys::OPTION_TUNNEL_ALLOWED_TARGETS);
+                    if !super::tunnel_acl::target_allowed(&rules, &pf.host, pf.port) {
+                        log::warn!("port forward to {} refused by tunnel-allowed-targets", addr);
+                        self.send_login_error("Port forward target not allowed on this device")
+                            .await;
+                        sleep(1.).await;
+                        return false;
+                    }
                     self.port_forward_address = addr;
                 }
                 _ => {
