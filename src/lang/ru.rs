@@ -834,5 +834,12 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Enable Unicode input", "Включить ввод Unicode"),
         ("unicode-input-tip", "Перехватывать текст Unicode, отправляемый такими инструментами, как KeePassXC Auto-Type. Требуется источник ввода 1."),
         ("Remote terminal access requires an active desktop session", "Для удалённого доступа к терминалу нужен активный сеанс рабочего стола"),
+        ("Limit TCP tunnel targets", "Ограничить цели TCP-туннелей"),
+        ("tunnel_targets_tip", "Через TCP-туннели к этому устройству доступны только перечисленные узлы и порты"),
+        ("tunnel_targets_format_tip", "По одному правилу в строке: УЗЕЛ:ПОРТ. УЗЕЛ — имя, IP, подсеть CIDR или *. ПОРТ — число, диапазон вроде 5900-5910 или *. Пример: localhost:3389"),
+        ("Invalid rule", "Неверное правило"),
+        ("Browser", "Браузер"),
+        ("Invalid user name", "Неверное имя пользователя"),
+        ("Failed to start the client", "Не удалось запустить клиент"),
     ].iter().cloned().collect();
 }
