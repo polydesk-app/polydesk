@@ -838,5 +838,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("tunnel_targets_tip", ""),
         ("tunnel_targets_format_tip", ""),
         ("Invalid rule", ""),
+        ("Browser", ""),
+        ("Invalid user name", ""),
+        ("Failed to start the client", ""),
    ].iter().cloned().collect();
 }
