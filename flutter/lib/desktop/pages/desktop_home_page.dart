@@ -142,7 +142,11 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                     children: children,
                   ),
                 ),
-                Expanded(child: Container())
+                Expanded(child: Container()),
+                if (!isOutgoingOnly &&
+                    !isIncomingOnly &&
+                    !bind.isDisableSettings())
+                  buildSettingsButton(context),
               ],
             ),
             if (isOutgoingOnly)
@@ -173,6 +177,25 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                 ),
               )
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget buildSettingsButton(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
+      child: SizedBox(
+        width: double.infinity,
+        height: 36,
+        child: OutlinedButton.icon(
+          icon: const Icon(Icons.settings, size: 20),
+          label: Text(translate('Settings')),
+          onPressed: () {
+            if (DesktopSettingPage.tabKeys.isNotEmpty) {
+              DesktopSettingPage.switch2page(DesktopSettingPage.tabKeys[0]);
+            }
+          },
         ),
       ),
     );
