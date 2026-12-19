@@ -19,6 +19,10 @@ on:
 
 jobs:
   run-ci:
+    # The org default token is read-only; generate-sbom and publish-signed-update-metadata
+    # declare contents: write (they skip publishing when upload-artifact is false).
+    permissions:
+      contents: write
     uses: ./.github/workflows/flutter-build.yml
     with:
       upload-artifact: false
