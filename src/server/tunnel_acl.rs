@@ -15,6 +15,7 @@
 //! name is never resolved here, so a name cannot slip into an allowed range
 //! through DNS; allow such a name by writing it out in a rule.
 
+use hbb_common::log;
 use std::net::IpAddr;
 
 #[derive(Debug, Clone, PartialEq)]
