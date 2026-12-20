@@ -875,6 +875,14 @@ class RustdeskImpl {
     return js.context.callMethod('getByName', ['app-name']);
   }
 
+  String mainGetOperatorKeyFingerprint({dynamic hint}) {
+    return '';
+  }
+
+  Future<String> mainGetOperatorRequestCode({dynamic hint}) {
+    return Future.value('');
+  }
+
   String mainUriPrefixSync({dynamic hint}) {
     throw UnimplementedError("mainUriPrefixSync");
   }

@@ -86,6 +86,13 @@ message LoginRequest {
   string avatar = 17;
   bytes trusted_device_v2_token = 18;
   bool trusted_device_v2_supported = 19;
+  // PolyDesk: high number to stay clear of upstream fields.
+  OperatorAuth operator_auth = 1001;
+}
+
+message OperatorAuth {
+  bytes public_key = 1;
+  bytes signature = 2;
 }
 
 message Terminal {

@@ -2562,6 +2562,42 @@ impl Connection<'_> {
         self.send_to_cm(ipc::Data::FS(data));
     }
 
+    /// Operator-key login. `None` continues with the usual password checks.
+    async fn check_operator_auth(
+        &mut self,
+        auth: Option<&OperatorAuth>,
+        username: &str,
+        peer_id: &str,
+        peer_name: &str,
+    ) -> Option<bool> {
+        use crate::operator_auth::{self, AuthMode};
+        let mode = operator_auth::auth_mode();
+        if mode == AuthMode::Off {
+            return None;
+        }
+        let operator = auth.and_then(|a| operator_auth::verify_login(a, &self.hash, username));
+        match (mode, operator) {
+            (AuthMode::KeyOrPassword, None) | (AuthMode::KeyAndPassword, Some(_)) => None,
+            (_, None) => {
+                log::info!("Operator key not accepted from {}", peer_id);
+                self.send_login_error_before_close("Operator key not accepted")
+                    .await;
+                Some(false)
+            }
+            (_, Some(name)) => {
+                log::info!("Operator key accepted: {}", name);
+                if !self.begin_trusted_device().await {
+                    return Some(false);
+                }
+                if !self.send_logon_response_and_keep_alive().await {
+                    return Some(false);
+                }
+                self.try_start_cm(peer_id.to_owned(), peer_name.to_owned(), self.authorized);
+                Some(true)
+            }
+        }
+    }
+
     async fn send_login_error<T: std::string::ToString>(&mut self, err: T) {
         let mut msg_out = Message::new();
         let mut res = LoginResponse::new();
@@ -3212,6 +3248,18 @@ impl Connection<'_> {
             let allow_logon_screen_password =
                 crate::get_builtin_option(keys::OPTION_ALLOW_LOGON_SCREEN_PASSWORD) == "Y"
                     && is_logon();
+
+            if let Some(keep_alive) = self
+                .check_operator_auth(
+                    lr.operator_auth.as_ref(),
+                    &lr.username,
+                    &lr.my_id,
+                    &lr.my_name,
+                )
+                .await
+            {
+                return keep_alive;
+            }
 
             if (password::approve_mode() == ApproveMode::Click && !allow_logon_screen_password)
                 || password::approve_mode() == ApproveMode::Both && !password::has_valid_password()

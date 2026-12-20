@@ -47,6 +47,8 @@ pub const OPTION_TERMINAL_PERSISTENT: &str = "terminal-persistent";
 pub const OPTION_ENABLE_AUDIO: &str = "enable-audio";
 pub const OPTION_ENABLE_TUNNEL: &str = "enable-tunnel";
 pub const OPTION_TUNNEL_ALLOWED_TARGETS: &str = "tunnel-allowed-targets";
+pub const OPTION_OPERATOR_AUTH_MODE: &str = "operator-auth-mode";
+pub const OPTION_OPERATOR_KEYS: &str = "operator-keys";
 pub const OPTION_ENABLE_REMOTE_RESTART: &str = "enable-remote-restart";
 pub const OPTION_ENABLE_RECORD_SESSION: &str = "enable-record-session";
 pub const OPTION_ENABLE_BLOCK_INPUT: &str = "enable-block-input";
@@ -309,6 +311,8 @@ pub const KEYS_SETTINGS: &[&str] = &[
     OPTION_ENABLE_AUDIO,
     OPTION_ENABLE_TUNNEL,
     OPTION_TUNNEL_ALLOWED_TARGETS,
+    OPTION_OPERATOR_AUTH_MODE,
+    OPTION_OPERATOR_KEYS,
     OPTION_ENABLE_REMOTE_RESTART,
     OPTION_ENABLE_RECORD_SESSION,
     OPTION_ENABLE_BLOCK_INPUT,
