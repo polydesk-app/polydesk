@@ -1245,8 +1245,7 @@ pub fn get_app_name() -> String {
     hbb_common::config::APP_NAME.read().unwrap().clone()
 }
 
-/// Product name shown to the user. The internal `APP_NAME` stays "RustDesk"
-/// until program identifiers are renamed, so only visible text uses this.
+/// Product name shown to the user (also covers builds that still run as "RustDesk").
 const POLYDESK_DISPLAY_NAME: &str = "PolyDesk";
 
 pub fn display_app_name() -> String {
