@@ -834,5 +834,12 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Enable Unicode input", "Aktiver Unicode-inndata"),
         ("unicode-input-tip", "Fang opp Unicode-tekst som sendes av verktøy som KeePassXC Auto-Type. Krever inndatakilde 1."),
         ("Remote terminal access requires an active desktop session", "Fjerntilgang til terminalen krever en aktiv skrivebordsøkt"),
+        ("Limit TCP tunnel targets", ""),
+        ("tunnel_targets_tip", ""),
+        ("tunnel_targets_format_tip", ""),
+        ("Invalid rule", ""),
+        ("Browser", ""),
+        ("Invalid user name", ""),
+        ("Failed to start the client", ""),
     ].iter().cloned().collect();
 }

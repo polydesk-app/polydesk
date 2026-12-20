@@ -296,5 +296,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("wayland-drm-tip", "For unattended access on Wayland, try DRM screen capture, or use X11 if it does not work."),
         ("login-wayland-drm-tip", "To access the Wayland login screen, try DRM screen capture or switch it to X11."),
         ("unicode-input-tip", "Capture Unicode text sent by tools such as KeePassXC Auto-Type. Requires input source 1."),
+        ("tunnel_targets_tip", "Only the listed hosts and ports can be reached through TCP tunnels to this device"),
+        ("tunnel_targets_format_tip", "One rule per line: HOST:PORT. HOST is a name, an IP, a CIDR range or *. PORT is a number, a range such as 5900-5910, or *. Example: localhost:3389"),
     ].iter().cloned().collect();
 }

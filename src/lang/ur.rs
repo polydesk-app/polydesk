@@ -834,5 +834,12 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Enable Unicode input", "Unicode ان پٹ کو فعال کریں"),
         ("unicode-input-tip", "KeePassXC Auto-Type جیسے ٹولز کے بھیجے گئے Unicode متن کو کیپچر کریں۔ ان پٹ کا ماخذ 1 درکار ہے۔"),
         ("Remote terminal access requires an active desktop session", "ٹرمینل تک ریموٹ رسائی کے لیے ایک فعال ڈیسک ٹاپ سیشن درکار ہے"),
+        ("Limit TCP tunnel targets", ""),
+        ("tunnel_targets_tip", ""),
+        ("tunnel_targets_format_tip", ""),
+        ("Invalid rule", ""),
+        ("Browser", ""),
+        ("Invalid user name", ""),
+        ("Failed to start the client", ""),
     ].iter().cloned().collect();
 }

@@ -286,6 +286,70 @@ void changeWhiteList({Function()? callback}) async {
   });
 }
 
+void changeTunnelAllowedTargets({Function()? callback}) async {
+  final cur = await bind.mainGetOption(key: kOptionTunnelAllowedTargets);
+  final controller = TextEditingController(
+      text: cur
+          .split(RegExp(r"[,;\n]+"))
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .join('\n'));
+  var msg = "";
+  final isOptFixed = isOptionFixed(kOptionTunnelAllowedTargets);
+  final portRe = RegExp(r"^(\*|\d{1,5}(-\d{1,5})?)$");
+  gFFI.dialogManager.show((setState, close, context) {
+    return CustomAlertDialog(
+      title: Text(translate("Limit TCP tunnel targets")),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(translate("tunnel_targets_format_tip")),
+          const SizedBox(height: 8.0),
+          TextField(
+                  maxLines: null,
+                  decoration: InputDecoration(
+                    hintText: "localhost:3389\n192.168.1.0/24:22",
+                    errorText: msg.isEmpty ? null : msg,
+                  ),
+                  controller: controller,
+                  enabled: !isOptFixed,
+                  autofocus: true)
+              .workaroundFreezeLinuxMint(),
+        ],
+      ),
+      actions: [
+        dialogButton("Cancel", onPressed: close, isOutline: true),
+        if (!isOptFixed)
+          dialogButton("Clear", onPressed: () async {
+            await bind.mainSetOption(key: kOptionTunnelAllowedTargets, value: '');
+            callback?.call();
+            close();
+          }, isOutline: true),
+        if (!isOptFixed)
+          dialogButton("OK", onPressed: () async {
+            final rules = controller.text
+                .split(RegExp(r"[,;\n]+"))
+                .map((e) => e.trim())
+                .where((e) => e.isNotEmpty)
+                .toList();
+            for (final rule in rules) {
+              final i = rule.lastIndexOf(':');
+              if (i <= 0 || !portRe.hasMatch(rule.substring(i + 1))) {
+                setState(() => msg = "${translate("Invalid rule")}: $rule");
+                return;
+              }
+            }
+            await bind.mainSetOption(
+                key: kOptionTunnelAllowedTargets, value: rules.join(', '));
+            callback?.call();
+            close();
+          }),
+      ],
+      onCancel: close,
+    );
+  });
+}
+
 void changeIdWhiteList({Function()? callback}) async {
   final curIdWhiteList = await bind.mainGetOption(key: kOptionIdWhitelist);
   var newIdWhiteListField = curIdWhiteList == defaultOptionWhitelist

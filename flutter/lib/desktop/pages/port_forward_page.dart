@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/desktop/widgets/tabbar_widget.dart';
+import 'package:flutter_hbb/desktop/widgets/tunnel_client_launcher.dart';
 import 'package:flutter_hbb/models/model.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:get/get.dart';
@@ -269,7 +270,19 @@ class _PortForwardPageState extends State<PortForwardPage>
         text(pf.localPort.toString()),
         const SizedBox(width: _kColumn1Width),
         text(pf.remoteHost),
-        text(pf.remotePort.toString()),
+        Expanded(
+            child: Row(children: [
+          Text(pf.remotePort.toString(), style: const TextStyle(fontSize: 20))
+              .marginOnly(left: _kTextLeftMargin),
+          if (tunnelClientKind(pf.remotePort) != null)
+            IconButton(
+              icon: const Icon(Icons.open_in_new),
+              tooltip:
+                  '${translate('Open')} ${tunnelClientLabel(tunnelClientKind(pf.remotePort)!)}',
+              onPressed: () => openTunnelClient(
+                  tunnelClientKind(pf.remotePort)!, pf.localPort),
+            ),
+        ])),
         SizedBox(
           width: _kColumn4Width,
           child: IconButton(
