@@ -155,16 +155,14 @@ void changeOperatorKeys({Function()? callback}) async {
             const SizedBox(height: 12.0),
             Row(children: [
               Text('${translate('Login method')}: '),
-              DropdownButton<String>(
-                value: mode,
-                items: List.generate(
-                    _kModes.length,
-                    (i) => DropdownMenuItem(
-                        value: _kModes[i],
-                        child: Text(translate(_kModeLabels[i])))),
-                onChanged: isOptFixed
-                    ? null
-                    : (v) => setState(() => mode = v ?? ''),
+              Expanded(
+                child: ComboBox(
+                  keys: _kModes,
+                  values: _kModeLabels.map((e) => translate(e)).toList(),
+                  initialKey: mode,
+                  enabled: !isOptFixed,
+                  onChanged: (key) => mode = key,
+                ),
               ),
             ]),
             const SizedBox(height: 8.0),
