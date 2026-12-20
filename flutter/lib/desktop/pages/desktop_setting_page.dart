@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/widgets/audio_input.dart';
 import 'package:flutter_hbb/common/widgets/setting_widgets.dart';
+import 'package:flutter_hbb/desktop/widgets/operator_keys.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_home_page.dart';
 import 'package:flutter_hbb/common/widgets/keyboard_shortcuts/page_body.dart';
@@ -1469,6 +1470,8 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
       whitelist(),
       idWhitelist(),
       tunnelAllowedTargets(),
+      operatorKeys(),
+      operatorKey(),
       ...autoDisconnect(context),
       _OptionCheckBox(context, 'keep-awake-during-incoming-sessions-label',
           kOptionKeepAwakeDuringIncomingSessions,
@@ -1706,6 +1709,47 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
               onChanged(!hasTargets.value);
             }
           : null,
+    ).marginOnly(left: _kCheckBoxLeftMargin);
+  }
+
+  Widget operatorKeys() {
+    bool enabled = !locked;
+    RxBool on = operatorAuthEnabled().obs;
+    update() async {
+      on.value = operatorAuthEnabled();
+    }
+
+    onChanged(bool? checked) async {
+      changeOperatorKeys(callback: update);
+    }
+
+    return GestureDetector(
+      child: Tooltip(
+        message: translate('operator_keys_tip'),
+        child: Obx(() => Row(
+              children: [
+                Checkbox(value: on.value, onChanged: enabled ? onChanged : null)
+                    .marginOnly(right: 5),
+                Expanded(
+                    child: Text(
+                  translate('Operator keys'),
+                  style: TextStyle(color: disabledTextColor(context, enabled)),
+                ))
+              ],
+            )),
+      ),
+      onTap: enabled ? () => onChanged(!on.value) : null,
+    ).marginOnly(left: _kCheckBoxLeftMargin);
+  }
+
+  Widget operatorKey() {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        icon: const Icon(Icons.vpn_key_outlined, size: 18),
+        label: Text(translate('Operator key')),
+        onPressed: showOperatorKeyDialog,
+      ),
     ).marginOnly(left: _kCheckBoxLeftMargin);
   }
 

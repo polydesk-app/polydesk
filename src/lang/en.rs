@@ -298,5 +298,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("unicode-input-tip", "Capture Unicode text sent by tools such as KeePassXC Auto-Type. Requires input source 1."),
         ("tunnel_targets_tip", "Only the listed hosts and ports can be reached through TCP tunnels to this device"),
         ("tunnel_targets_format_tip", "One rule per line: HOST:PORT. HOST is a name, an IP, a CIDR range or *. PORT is a number, a range such as 5900-5910, or *. Example: localhost:3389"),
+        ("operator_key_tip", "A key on this computer for signing in to devices that accept operator keys. Send the request code to the device administrator."),
+        ("operator_keys_tip", "Accept operators whose keys are in the list. A key works whatever the connection approval mode."),
     ].iter().cloned().collect();
 }

@@ -3876,6 +3876,7 @@ impl LoginConfigHandler {
         if self.skips_saved_password() {
             lr.password.clear();
         }
+        lr.operator_auth = crate::operator_auth::sign_login(&self.hash, &lr.username).into();
         match self.conn_type {
             ConnType::FILE_TRANSFER => lr.set_file_transfer(FileTransfer {
                 dir: self.get_remote_dir(),

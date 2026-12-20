@@ -1153,6 +1153,17 @@ pub fn main_get_app_name_sync() -> SyncReturn<String> {
     SyncReturn(get_app_name())
 }
 
+pub fn main_get_operator_key_fingerprint() -> SyncReturn<String> {
+    SyncReturn(crate::operator_auth::operator_key_fingerprint())
+}
+
+pub fn main_get_operator_request_code() -> String {
+    crate::operator_auth::operator_request_code().unwrap_or_else(|e| {
+        log::error!("Failed to get the operator request code: {}", e);
+        String::new()
+    })
+}
+
 pub fn main_uri_prefix_sync() -> SyncReturn<String> {
     SyncReturn(crate::get_uri_prefix())
 }
