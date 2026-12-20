@@ -300,5 +300,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("tunnel_targets_format_tip", "One rule per line: HOST:PORT. HOST is a name, an IP, a CIDR range or *. PORT is a number, a range such as 5900-5910, or *. Example: localhost:3389"),
         ("operator_key_tip", "A key on this computer for signing in to devices that accept operator keys. Send the request code to the device administrator."),
         ("operator_keys_tip", "Accept operators whose keys are in the list. A key works whatever the connection approval mode."),
+        ("tunnel_key_only_tip", "Tunnels only with an operator key, to any address without checking the list; no tunnels with a password"),
     ].iter().cloned().collect();
 }

@@ -404,6 +404,8 @@ pub struct Connection<'a> {
     require_2fa: Option<totp_rs::TOTP>,
     awaiting_2fa: bool,
     trusted_device: Option<crate::trusted_devices::host::Attempt>,
+    // A tunnel was requested while tunnels are allowed only for operator keys.
+    tunnel_needs_key: bool,
     keyboard: bool,
     clipboard: bool,
     audio: bool,
@@ -658,6 +660,7 @@ impl Connection<'_> {
             privacy_mode: Self::permission(keys::OPTION_ENABLE_PRIVACY_MODE, &control_permissions),
             #[cfg(windows)]
             privacy_preparation: None,
+            tunnel_needs_key: false,
             control_permissions,
             last_test_delay: None,
             network_delay: 0,
@@ -2573,11 +2576,17 @@ impl Connection<'_> {
         use crate::operator_auth::{self, AuthMode};
         let mode = operator_auth::auth_mode();
         if mode == AuthMode::Off {
-            return None;
+            return self.refuse_tunnel_without_key().await;
         }
         let operator = auth.and_then(|a| operator_auth::verify_login(a, &self.hash, username));
-        match (mode, operator) {
-            (AuthMode::KeyOrPassword, None) | (AuthMode::KeyAndPassword, Some(_)) => None,
+        if let Some(op) = operator.as_ref() {
+            if !self.apply_operator_permissions(op).await {
+                return Some(false);
+            }
+        }
+        match (mode, operator.map(|op| op.name)) {
+            (AuthMode::KeyOrPassword, None) => self.refuse_tunnel_without_key().await,
+            (AuthMode::KeyAndPassword, Some(_)) => None,
             (_, None) => {
                 log::info!("Operator key not accepted from {}", peer_id);
                 self.send_login_error_before_close("Operator key not accepted")
@@ -2596,6 +2605,46 @@ impl Connection<'_> {
                 Some(true)
             }
         }
+    }
+
+    async fn refuse_tunnel_without_key(&mut self) -> Option<bool> {
+        if !self.tunnel_needs_key {
+            return None;
+        }
+        log::warn!("Tunnel refused: operator key required");
+        self.send_login_error_before_close("Tunnels require an operator key")
+            .await;
+        Some(false)
+    }
+
+    /// Limits this session to what the operator's entry allows. Returns false
+    /// when the requested session type itself is not allowed.
+    async fn apply_operator_permissions(
+        &mut self,
+        op: &crate::operator_auth::OperatorEntry,
+    ) -> bool {
+        let refused = (self.terminal && !op.terminal)
+            || (self.file_transfer.is_some() && !op.file)
+            || (!self.port_forward_address.is_empty() && !op.tunnel);
+        if refused {
+            log::warn!("Session type not allowed for operator {}", op.name);
+            self.send_login_error_before_close("Not allowed for this operator key")
+                .await;
+            return false;
+        }
+        if !op.control && self.keyboard {
+            self.keyboard = false;
+            self.send_permission(Permission::Keyboard, false).await;
+        }
+        if !op.clipboard && self.clipboard {
+            self.clipboard = false;
+            self.send_permission(Permission::Clipboard, false).await;
+        }
+        if !op.file && self.file {
+            self.file = false;
+            self.send_permission(Permission::File, false).await;
+        }
+        true
     }
 
     async fn send_login_error<T: std::string::ToString>(&mut self, err: T) {
@@ -3173,7 +3222,10 @@ impl Connection<'_> {
                     }
                     let (addr, _is_rdp) = Self::normalize_port_forward_target(&mut pf);
                     let rules = Config::get_option(keys::OPTION_TUNNEL_ALLOWED_TARGETS);
-                    if !super::tunnel_acl::target_allowed(&rules, &pf.host, pf.port) {
+                    if crate::operator_auth::tunnels_key_only() {
+                        // Checked after login: an operator key allows any target.
+                        self.tunnel_needs_key = true;
+                    } else if !super::tunnel_acl::target_allowed(&rules, &pf.host, pf.port) {
                         log::warn!("port forward to {} refused by tunnel-allowed-targets", addr);
                         self.send_login_error("Port forward target not allowed on this device")
                             .await;

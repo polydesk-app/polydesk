@@ -859,5 +859,12 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("No operators yet", "Операторов пока нет"),
         ("Operator key not accepted", "Ключ оператора не принят"),
         ("Failed to create the operator key", "Не удалось создать ключ оператора"),
+        ("Keyboard and mouse", "Клавиатура и мышь"),
+        ("Clipboard", "Буфер обмена"),
+        ("File transfer", "Передача файлов"),
+        ("Tunnels", "Туннели"),
+        ("tunnel_key_only_tip", "Туннели только по ключу оператора, к любому адресу без проверки списка; при входе по паролю туннелей нет"),
+        ("Tunnels require an operator key", "Для туннелей нужен ключ оператора"),
+        ("Not allowed for this operator key", "Недоступно для этого ключа оператора"),
     ].iter().cloned().collect();
 }

@@ -108,6 +108,7 @@ const String kOptionIdWhitelist = "id-whitelist";
 const String kOptionTunnelAllowedTargets = "tunnel-allowed-targets";
 const String kOptionOperatorAuthMode = "operator-auth-mode";
 const String kOptionOperatorKeys = "operator-keys";
+const String kOptionTunnelKeyOnly = 'tunnel-key-only';
 const String kOptionEnableAbr = "enable-abr";
 const String kOptionEnableRecordSession = "enable-record-session";
 const String kOptionDirectServer = "direct-server";
