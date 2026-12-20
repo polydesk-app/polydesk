@@ -3085,7 +3085,7 @@ int versionCmp(String v1, String v2) {
 }
 
 String getWindowName({WindowType? overrideType}) {
-  final name = bind.mainGetAppNameSync();
+  final name = displayAppName;
   switch (overrideType ?? kWindowType) {
     case WindowType.Main:
       return name;
@@ -3802,7 +3802,7 @@ Widget loadPowered(BuildContext context) {
     cursor: SystemMouseCursors.click,
     child: GestureDetector(
       onTap: () {
-        launchUrl(Uri.parse('https://rustdesk.com'));
+        launchUrl(Uri.parse(kUpstreamUrl));
       },
       child: Opacity(
           opacity: 0.5,
@@ -4066,7 +4066,7 @@ get defaultOptionAccessMode => isCustomClient ? 'custom' : '';
 get defaultOptionApproveMode => isCustomClient ? 'password-click' : '';
 
 bool whitelistNotEmpty() {
-  // https://rustdesk.com/docs/en/self-host/client-configuration/advanced-settings/#whitelist
+  // See the upstream docs on advanced client settings (whitelist).
   final v = bind.mainGetOptionSync(key: kOptionWhitelist);
   return v != '' && v != ',';
 }
@@ -4264,6 +4264,11 @@ String get appName {
   }
   return _appName;
 }
+
+/// Product name shown to the user. The internal app name stays "RustDesk"
+/// until program identifiers are renamed (it is used for paths and lookups).
+String get displayAppName =>
+    appName == 'RustDesk' ? kPolyDeskDisplayName : appName;
 
 String getConnectionText(bool secure, bool direct, String streamType) {
   String connectionText;
