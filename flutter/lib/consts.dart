@@ -22,6 +22,13 @@ const kKeyTranslateMode = 'translate';
 const String kPlatformAdditionsIsWayland = "is_wayland";
 const String kPlatformAdditionsIsInstalled = "is_installed";
 const String kPlatformAdditionsIddImpl = "idd_impl";
+const String kPolyDeskDisplayName = 'PolyDesk';
+const String kAppHomeUrl = 'https://github.com/polydesk-app/polydesk';
+const String kAppDownloadUrl = 'https://github.com/polydesk-app/polydesk/releases';
+const String kAppLicenseUrl = 'https://github.com/polydesk-app/polydesk/blob/master/LICENCE';
+const String kAppClientDocsUrl = 'https://github.com/polydesk-app/polydesk/blob/master/docs/client.md';
+const String kUpstreamUrl = 'https://github.com/rustdesk/rustdesk';
+
 const String kPlatformAdditionsRustDeskVirtualDisplays =
     "rustdesk_virtual_displays";
 const String kPlatformAdditionsAmyuniVirtualDisplays =
