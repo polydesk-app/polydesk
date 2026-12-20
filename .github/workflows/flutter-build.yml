@@ -685,6 +685,8 @@ jobs:
 
   # The fallback for the flutter version, we use Sciter for 32bit Windows.
   build-for-windows-sciter:
+    # PolyDesk: only the Windows client is built for pull requests; releases build all.
+    if: ${{ inputs.upload-artifact }}
     name: ${{ matrix.job.target }} (${{ matrix.job.os }})
     needs: [validate-update-metadata-keys]
     runs-on: ${{ matrix.job.os }}
@@ -1034,6 +1036,8 @@ jobs:
 
 
   build-for-macOS:
+    # PolyDesk: only the Windows client is built for pull requests; releases build all.
+    if: ${{ inputs.upload-artifact }}
     name: ${{ matrix.job.target }}
     runs-on: ${{ matrix.job.os }}
     needs: [generate-bridge]
@@ -1566,6 +1570,8 @@ jobs:
           files: rustdesk-${{ env.VERSION }}-unsigned.tar.gz
 
   build-rustdesk-android:
+    # PolyDesk: only the Windows client is built for pull requests; releases build all.
+    if: ${{ inputs.upload-artifact }}
     needs: [generate-bridge]
     name: build rustdesk android apk ${{ matrix.job.target }}
     runs-on: ${{ matrix.job.os }}
@@ -2080,6 +2086,8 @@ jobs:
             signed-apk/rustdesk-${{ env.VERSION }}-universal${{ env.suffix }}.apk
 
   build-rustdesk-linux:
+    # PolyDesk: only the Windows client is built for pull requests; releases build all.
+    if: ${{ inputs.upload-artifact }}
     needs: [generate-bridge]
     name: build rustdesk linux ${{ matrix.job.target }}
     runs-on: ${{ matrix.job.on }}
