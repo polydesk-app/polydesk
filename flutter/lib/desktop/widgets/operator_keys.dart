@@ -153,18 +153,21 @@ void changeOperatorKeys({Function()? callback}) async {
           children: [
             Text(translate('operator_keys_tip')),
             const SizedBox(height: 12.0),
-            Row(children: [
-              Text('${translate('Login method')}: '),
-              Expanded(
-                child: ComboBox(
-                  keys: _kModes,
-                  values: _kModeLabels.map((e) => translate(e)).toList(),
-                  initialKey: mode,
-                  enabled: !isOptFixed,
-                  onChanged: (key) => mode = key,
-                ),
-              ),
-            ]),
+            Text(translate('Login method')),
+            // Inline choices: a popup list opens behind this overlay dialog.
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: List.generate(
+                  _kModes.length,
+                  (i) => ChoiceChip(
+                        label: Text(translate(_kModeLabels[i])),
+                        selected: mode == _kModes[i],
+                        onSelected: isOptFixed
+                            ? null
+                            : (_) => setState(() => mode = _kModes[i]),
+                      )),
+            ),
             const SizedBox(height: 8.0),
             if (operators.isEmpty) Text(translate('No operators yet')),
             ...operators.map((e) => Row(children: [
