@@ -70,7 +70,7 @@ class _PortForwardTabPageState extends State<PortForwardTabPage> {
             0) {
           debugPrint("port forward $id exists");
           requestPortForwardRulesSync(id);
-          return;
+          return null;
         }
         tabController.add(TabInfo(
             key: id,
