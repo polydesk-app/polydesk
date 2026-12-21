@@ -373,6 +373,9 @@ pub enum Data {
         block_input: bool,
         privacy_mode: bool,
         from_switch: bool,
+        // How the peer signed in: "key:<operator>", "password" or "approval".
+        #[serde(default)]
+        login: String,
     },
     ChatMessage {
         text: String,

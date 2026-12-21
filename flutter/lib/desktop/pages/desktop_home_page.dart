@@ -26,6 +26,7 @@ import 'package:window_size/window_size.dart' as window_size;
 import '../widgets/button.dart';
 import '../widgets/polydesk_sidebar.dart';
 import 'polydesk_tunnels_page.dart';
+import 'polydesk_incoming_page.dart';
 import '../../common/widgets/peer_tab_page.dart';
 
 class DesktopHomePage extends StatefulWidget {
@@ -82,10 +83,12 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       children: [
         PolyDeskSidebar(
           selected: _section,
-          items: const [
-            PolyDeskSidebarItem(Icons.home_outlined, 'Home'),
-            PolyDeskSidebarItem(Icons.devices_outlined, 'Devices'),
-            PolyDeskSidebarItem(Icons.alt_route, 'Tunnels'),
+          items: [
+            const PolyDeskSidebarItem(Icons.home_outlined, 'Home'),
+            const PolyDeskSidebarItem(Icons.devices_outlined, 'Devices'),
+            const PolyDeskSidebarItem(Icons.alt_route, 'Tunnels'),
+            if (!bind.isOutgoingOnly())
+              const PolyDeskSidebarItem(Icons.login, 'Incoming sessions'),
           ],
           aboveSettings: Obx(() => buildHelpCards(stateGlobal.updateUrl.value)),
           onSettings: bind.isDisableSettings()
@@ -113,6 +116,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                       child: PeerTabPage(),
                     ),
                     const PolyDeskTunnelsPage(),
+                    if (!bind.isOutgoingOnly()) const PolyDeskIncomingPage(),
                   ],
                 )),
           ),

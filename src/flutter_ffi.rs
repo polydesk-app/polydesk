@@ -1164,6 +1164,18 @@ pub fn main_get_operator_request_code() -> String {
     })
 }
 
+pub fn main_get_incoming_sessions() -> SyncReturn<String> {
+    SyncReturn(crate::incoming_journal::sessions_json())
+}
+
+pub fn main_get_incoming_journal() -> SyncReturn<String> {
+    SyncReturn(crate::incoming_journal::journal_json(200))
+}
+
+pub fn main_close_incoming_session(id: i32) {
+    crate::incoming_journal::request_close(id);
+}
+
 /// "ok", "error" (the key file exists but cannot be unlocked here) or "".
 pub fn main_get_operator_key_state() -> SyncReturn<String> {
     SyncReturn(crate::operator_auth::operator_key_state().to_owned())

@@ -406,6 +406,8 @@ pub struct Connection<'a> {
     trusted_device: Option<crate::trusted_devices::host::Attempt>,
     // A tunnel was requested while tunnels are allowed only for operator keys.
     tunnel_needs_key: bool,
+    // Name of the operator whose key was accepted for this login.
+    operator_name: Option<String>,
     keyboard: bool,
     clipboard: bool,
     audio: bool,
@@ -661,6 +663,7 @@ impl Connection<'_> {
             #[cfg(windows)]
             privacy_preparation: None,
             tunnel_needs_key: false,
+            operator_name: None,
             control_permissions,
             last_test_delay: None,
             network_delay: 0,
@@ -2542,6 +2545,11 @@ impl Connection<'_> {
             block_input: self.block_input,
             privacy_mode: self.privacy_mode,
             from_switch: self.from_switch,
+            login: match &self.operator_name {
+                Some(n) => format!("key:{}", n),
+                None if authorized => "password".to_owned(),
+                None => "approval".to_owned(),
+            },
         });
     }
 
@@ -2583,6 +2591,7 @@ impl Connection<'_> {
             if !self.apply_operator_permissions(op).await {
                 return Some(false);
             }
+            self.operator_name = Some(op.name.clone());
         }
         match (mode, operator.map(|op| op.name)) {
             (AuthMode::KeyOrPassword, None) => self.refuse_tunnel_without_key().await,
