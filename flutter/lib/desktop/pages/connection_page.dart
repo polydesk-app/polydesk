@@ -17,6 +17,9 @@ import 'package:flutter_hbb/models/peer_model.dart';
 import '../../common.dart';
 import '../../common/formatter/id_formatter.dart';
 import '../../common/widgets/peer_tab_page.dart';
+import '../../common/widgets/peers_view.dart';
+import '../widgets/polydesk_sidebar.dart';
+import 'polydesk_tunnels_page.dart';
 import '../../common/widgets/autocomplete.dart';
 import '../../models/platform_model.dart';
 import '../../desktop/widgets/material_mod_popup_menu.dart' as mod_menu;
@@ -189,7 +192,14 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
 
 /// Connection page for connecting to a remote peer.
 class ConnectionPage extends StatefulWidget {
-  const ConnectionPage({Key? key}) : super(key: key);
+  /// PolyDesk main window: connection card, [side] column and recent devices.
+  final bool homeLayout;
+  final Widget? side;
+  final VoidCallback? onAllDevices;
+
+  const ConnectionPage(
+      {Key? key, this.homeLayout = false, this.side, this.onAllDevices})
+      : super(key: key);
 
   @override
   State<ConnectionPage> createState() => _ConnectionPageState();
@@ -215,6 +225,9 @@ class _ConnectionPageState extends State<ConnectionPage>
   Iterable<Peer> _autocompleteOpts = [];
 
   final _menuOpen = false.obs;
+
+  final _homeConnType = 'screen'.obs;
+  final _homeApproval = false.obs;
 
   @override
   void initState() {
@@ -303,6 +316,7 @@ class _ConnectionPageState extends State<ConnectionPage>
 
   @override
   Widget build(BuildContext context) {
+    if (widget.homeLayout) return _buildHome(context);
     final isOutgoingOnly = bind.isOutgoingOnly();
     return Column(
       children: [
@@ -333,6 +347,14 @@ class _ConnectionPageState extends State<ConnectionPage>
       bool isTerminal = false,
       bool isTcpTunneling = false}) {
     var id = _idController.id;
+    if (widget.homeLayout &&
+        !isFileTransfer &&
+        !isViewCamera &&
+        !isTerminal &&
+        !isTcpTunneling) {
+      _connectHomeType(id);
+      return;
+    }
     connect(context, id,
         isFileTransfer: isFileTransfer,
         isViewCamera: isViewCamera,
@@ -387,7 +409,8 @@ class _ConnectionPageState extends State<ConnectionPage>
       child: Ink(
         child: Column(
           children: [
-            getConnectionPageTitle(context, false).marginOnly(bottom: 15),
+            if (!widget.homeLayout)
+              getConnectionPageTitle(context, false).marginOnly(bottom: 15),
             Row(
               children: [
                 Expanded(
@@ -548,8 +571,28 @@ class _ConnectionPageState extends State<ConnectionPage>
                     );
                   },
                 )),
+                if (widget.homeLayout) ...[
+                  const SizedBox(width: 12),
+                  SizedBox(
+                    height: 52,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                          backgroundColor: kPdTeal,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 28),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12))),
+                      onPressed: () => onConnect(),
+                      child: Text(translate('Connect'),
+                          style: const TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                ],
               ],
             ),
+            if (widget.homeLayout) _buildHomeConnTypes(),
+            if (!widget.homeLayout)
             Padding(
               padding: const EdgeInsets.only(top: 13.0),
               child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
@@ -662,7 +705,165 @@ class _ConnectionPageState extends State<ConnectionPage>
         ),
       ),
     );
+    if (widget.homeLayout) return w;
     return Container(
         constraints: const BoxConstraints(maxWidth: 600), child: w);
+  }
+
+  void _connectHomeType(String id) {
+    final approval = _homeApproval.value;
+    final login = approval ? 'request-approval' : '';
+    // Reuse an open screen session to this device instead of asking again.
+    final token =
+        approval ? null : bind.mainGetPeerConnToken(id: id.replaceAll(' ', ''));
+    switch (_homeConnType.value) {
+      case 'file':
+        connect(context, id,
+            isFileTransfer: true, loginMethod: login, connToken: token);
+        break;
+      case 'camera':
+        connect(context, id,
+            isViewCamera: true, loginMethod: login, connToken: token);
+        break;
+      case 'terminal':
+        connect(context, id,
+            isTerminal: true, loginMethod: login, connToken: token);
+        break;
+      case 'tunnel':
+        connect(context, id,
+            isTcpTunneling: true, loginMethod: login, connToken: token);
+        break;
+      case 'rdp':
+        connect(context, id, isRDP: true, loginMethod: login, connToken: token);
+        break;
+      case 'ssh':
+      case 'vnc':
+        {
+          final type = _homeConnType.value;
+          final port = polyDeskDefaultPort(type);
+          startPolyDeskTunnel(
+              context,
+              PolyDeskTunnel(
+                  id: id.replaceAll(' ', ''),
+                  type: type,
+                  port: port,
+                  localPort: polyDeskDefaultLocalPort(type, port)));
+        }
+        break;
+      default:
+        connect(context, id, loginMethod: login);
+    }
+  }
+
+  Widget _buildHomeConnTypes() {
+    final tunnels = isDesktop && !isTcpTunnelingMenuHidden();
+    final types = <(String, String)>[
+      ('screen', translate('Screen')),
+      ('file', translate('Files')),
+      if (!isViewCameraMenuHidden()) ('camera', translate('Camera')),
+      if (!isTerminalMenuHidden()) ('terminal', translate('Terminal')),
+      if (tunnels) ('tunnel', translate('Tunnel')),
+      if (isWindows) ('rdp', 'RDP'),
+      if (tunnels) ('ssh', 'SSH'),
+      if (tunnels) ('vnc', 'VNC'),
+    ];
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Obx(() => Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              ...types.map((t) => PolyDeskChoice(
+                    label: t.$2,
+                    selected: _homeConnType.value == t.$1,
+                    onTap: () => _homeConnType.value = t.$1,
+                  )),
+              const SizedBox(width: 8),
+              PolyDeskChoice(
+                label: translate('Request approval'),
+                selected: _homeApproval.value,
+                onTap: () => _homeApproval.value = !_homeApproval.value,
+              ),
+            ],
+          )),
+    ).marginOnly(top: 14);
+  }
+
+  Widget _buildHome(BuildContext context) {
+    final isOutgoingOnly = bind.isOutgoingOnly();
+    return Column(
+      children: [
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(28, 24, 28, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).cardColor,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: const [
+                      BoxShadow(color: Color(0x140F172A), blurRadius: 3)
+                    ],
+                  ),
+                  child: _buildRemoteIDTextField(context),
+                ),
+                const SizedBox(height: 20),
+                Expanded(
+                  child: LayoutBuilder(builder: (context, constraints) {
+                    final recent = Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(children: [
+                          Text(translate('Recent sessions'),
+                              style: const TextStyle(
+                                  fontSize: 18, fontWeight: FontWeight.w700)),
+                          const Spacer(),
+                          if (widget.onAllDevices != null)
+                            TextButton(
+                                onPressed: widget.onAllDevices,
+                                child: Text(translate('All devices'))),
+                        ]),
+                        const SizedBox(height: 8),
+                        Expanded(child: RecentPeersView()),
+                      ],
+                    );
+                    if (widget.side == null) return recent;
+                    if (constraints.maxWidth < 760) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ConstrainedBox(
+                              constraints: BoxConstraints(
+                                  maxHeight: constraints.maxHeight * 0.5),
+                              child:
+                                  SingleChildScrollView(child: widget.side!)),
+                          const SizedBox(height: 16),
+                          Expanded(child: recent),
+                        ],
+                      );
+                    }
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                            width: 340,
+                            child: SingleChildScrollView(child: widget.side!)),
+                        const SizedBox(width: 20),
+                        Expanded(child: recent),
+                      ],
+                    );
+                  }),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (!isOutgoingOnly) const Divider(height: 1),
+        if (!isOutgoingOnly) OnlineStatusWidget()
+      ],
+    );
   }
 }

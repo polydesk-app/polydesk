@@ -14,6 +14,28 @@ const double _kColumn4Width = 100;
 const double _kRowHeight = 60;
 const double _kTextLeftMargin = 20;
 
+final Map<String, RxInt> _rulesChanged = {};
+
+const kPolyDeskTunnelRules = 'polydesk_tunnel_rules';
+const kPolyDeskTunnelStop = 'polydesk_tunnel_stop';
+
+final Map<String, Set<int> Function()> _runningRules = {};
+final Map<String, Future<void> Function(int)> _stopRule = {};
+
+/// `{device id: [local ports]}` of the tunnel pages open in this window.
+String portForwardRunningRulesJson() => jsonEncode(
+    _runningRules.map((id, ports) => MapEntry(id, ports().toList())));
+
+Future<void> stopPortForwardRule(String id, int localPort) async {
+  await _stopRule[id]?.call(localPort);
+}
+
+/// Asks the open tunnel page of [id] to start rules saved for the device
+/// after the page was opened.
+void requestPortForwardRulesSync(String id) {
+  _rulesChanged.putIfAbsent(id, () => 0.obs).value++;
+}
+
 class _PortForward {
   int localPort;
   String remoteHost;
@@ -64,6 +86,7 @@ class _PortForwardPageState extends State<PortForwardPage>
   final TextEditingController remotePortController = TextEditingController();
   RxList<_PortForward> pfs = RxList.empty(growable: true);
   late FFI _ffi;
+  Worker? _rulesWorker;
 
   @override
   void initState() {
@@ -78,6 +101,16 @@ class _PortForwardPageState extends State<PortForwardPage>
         connToken: widget.connToken,
         isRdp: widget.isRDP);
     Get.put<FFI>(_ffi, tag: 'pf_${widget.id}');
+    if (!widget.isRDP) {
+      _runningRules[widget.id] = () => pfs.map((e) => e.localPort).toSet();
+      _stopRule[widget.id] = (port) async {
+        await bind.sessionRemovePortForward(
+            sessionId: _ffi.sessionId, localPort: port);
+        refreshTunnelConfig();
+      };
+      _rulesWorker = ever(
+          _rulesChanged.putIfAbsent(widget.id, () => 0.obs), (_) => _syncRules());
+    }
     debugPrint("Port forward page init success with id ${widget.id}");
     // Call onSelected in post frame callback, since we cannot guarantee that the callback will not call setState.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -85,8 +118,32 @@ class _PortForwardPageState extends State<PortForwardPage>
     });
   }
 
+  Future<void> _syncRules() async {
+    final shown = pfs.map((e) => e.localPort).toSet();
+    final Map<String, dynamic> config =
+        jsonDecode(bind.mainGetPeerSync(id: widget.id));
+    for (final e in (config['port_forwards'] as List? ?? [])) {
+      final pf = _PortForward.fromJson(e);
+      if (shown.contains(pf.localPort)) continue;
+      // The rule is already saved, so the session would skip adding it.
+      await bind.sessionRemovePortForward(
+          sessionId: _ffi.sessionId, localPort: pf.localPort);
+      await bind.sessionAddPortForward(
+          sessionId: _ffi.sessionId,
+          localPort: pf.localPort,
+          remoteHost: pf.remoteHost,
+          remotePort: pf.remotePort);
+    }
+    refreshTunnelConfig();
+  }
+
   @override
   void dispose() {
+    _rulesWorker?.dispose();
+    if (!widget.isRDP) {
+      _runningRules.remove(widget.id);
+      _stopRule.remove(widget.id);
+    }
     _ffi.close();
     _ffi.dialogManager.dismissAll();
     Get.delete<FFI>(tag: 'pf_${widget.id}');

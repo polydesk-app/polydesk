@@ -162,6 +162,16 @@ pub fn operator_key_fingerprint() -> String {
         .unwrap_or_default()
 }
 
+pub fn operator_key_state() -> &'static str {
+    if !key_path().exists() {
+        ""
+    } else if load_secret_key().is_some() {
+        "ok"
+    } else {
+        "error"
+    }
+}
+
 /// Request code the operator sends to a device administrator. Creates the key
 /// on first use.
 pub fn operator_request_code() -> ResultType<String> {

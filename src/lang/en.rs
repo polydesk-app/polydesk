@@ -301,5 +301,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("operator_key_tip", "A key on this computer for signing in to devices that accept operator keys. Send the request code to the device administrator."),
         ("operator_keys_tip", "Accept operators whose keys are in the list. A key works whatever the connection approval mode."),
         ("tunnel_key_only_tip", "Tunnels only with an operator key, to any address without checking the list; no tunnels with a password"),
+        ("tunnels_page_tip", "Saved TCP tunnels to computers in a device's network"),
     ].iter().cloned().collect();
 }

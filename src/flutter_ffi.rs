@@ -1164,6 +1164,35 @@ pub fn main_get_operator_request_code() -> String {
     })
 }
 
+/// "ok", "error" (the key file exists but cannot be unlocked here) or "".
+pub fn main_get_operator_key_state() -> SyncReturn<String> {
+    SyncReturn(crate::operator_auth::operator_key_state().to_owned())
+}
+
+/// Token of an open remote-desktop session to this peer, so a file transfer
+/// or tunnel opened from the main window does not ask for the password again.
+pub fn main_get_peer_conn_token(id: String) -> SyncReturn<Option<String>> {
+    SyncReturn(
+        sessions::get_session_by_peer_id(id, ConnType::DEFAULT_CONN)
+            .and_then(|s| s.get_conn_token()),
+    )
+}
+
+/// Saves a TCP tunnel rule for a device; its next tunnel session starts it.
+pub fn main_add_peer_port_forward(
+    id: String,
+    local_port: i32,
+    remote_host: String,
+    remote_port: i32,
+) {
+    let mut config = PeerConfig::load(&id);
+    config.port_forwards.retain(|pf| pf.0 != local_port);
+    config
+        .port_forwards
+        .push((local_port, remote_host, remote_port));
+    config.store(&id);
+}
+
 pub fn main_uri_prefix_sync() -> SyncReturn<String> {
     SyncReturn(crate::get_uri_prefix())
 }

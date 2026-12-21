@@ -69,7 +69,8 @@ class _PortForwardTabPageState extends State<PortForwardTabPage> {
         if (tabController.state.value.tabs.indexWhere((e) => e.key == id) >=
             0) {
           debugPrint("port forward $id exists");
-          return;
+          requestPortForwardRulesSync(id);
+          return null;
         }
         tabController.add(TabInfo(
             key: id,
@@ -87,6 +88,11 @@ class _PortForwardTabPageState extends State<PortForwardTabPage> {
               forceRelay: args['forceRelay'],
               connToken: args['connToken'],
             )));
+      } else if (call.method == kPolyDeskTunnelRules) {
+        return portForwardRunningRulesJson();
+      } else if (call.method == kPolyDeskTunnelStop) {
+        final args = jsonDecode(call.arguments);
+        await stopPortForwardRule('${args['id']}', args['port'] as int);
       } else if (call.method == "onDestroy") {
         tabController.clear();
       } else if (call.method == kWindowActionRebuild) {
