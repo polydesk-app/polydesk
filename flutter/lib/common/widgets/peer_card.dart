@@ -14,6 +14,7 @@ import '../../common.dart';
 import '../../common/formatter/id_formatter.dart';
 import '../../models/peer_model.dart';
 import '../../models/platform_model.dart';
+import '../../utils/multi_window_manager.dart';
 import '../../desktop/widgets/material_mod_popup_menu.dart' as mod_menu;
 import '../../desktop/widgets/popup_menu.dart';
 import 'dart:math' as math;
@@ -368,6 +369,11 @@ class _PeerCardState extends State<_PeerCard>
                       iconSize: 18,
                       icon: const Icon(Icons.chat_bubble_outline),
                       onPressed: () async {
+                        // An open session: just show its chat.
+                        if (await rustDeskWinManager
+                            .polyDeskOpenChat(peer.id)) {
+                          return;
+                        }
                         await bind.mainSetLocalOption(
                             key: kPolyDeskOpenChatFor, value: peer.id);
                         widget.connect(context, peer.id);

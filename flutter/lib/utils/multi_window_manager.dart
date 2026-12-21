@@ -419,6 +419,19 @@ class RustDeskMultiWindowManager {
 
   List<int> portForwardWindowIds() => List.of(_portForwardWindows);
 
+  /// PolyDesk: shows the chat in an already open session window for [id].
+  /// Returns false when no session window has that device.
+  Future<bool> polyDeskOpenChat(String id) async {
+    for (final windowId in List.of(_remoteDesktopWindows)) {
+      try {
+        final res = await DesktopMultiWindow.invokeMethod(
+            windowId, kPolyDeskWindowOpenChat, id);
+        if (res == true) return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
   List<int> _findWindowsByType(WindowType type) {
     switch (type) {
       case WindowType.Main:
