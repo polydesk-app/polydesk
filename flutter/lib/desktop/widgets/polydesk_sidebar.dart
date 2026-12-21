@@ -14,6 +14,47 @@ const kPdNavText = Color(0xFFCBD5E1);
 const kPdWhite = Color(0xFFF8FAFC);
 const kPdMuted = Color(0xFF94A3B8);
 
+/// Choice button with explicit colors: the theme's grey hover layer hid the
+/// selection of Material chips.
+class PolyDeskChoice extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const PolyDeskChoice(
+      {Key? key,
+      required this.label,
+      required this.selected,
+      required this.onTap})
+      : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = StadiumBorder(
+        side: BorderSide(
+            color: selected ? kPdTeal : const Color(0xFFCBD5E1), width: 1.5));
+    return Material(
+      color: selected ? const Color(0xFFCCFBF1) : Theme.of(context).cardColor,
+      shape: shape,
+      child: InkWell(
+        customBorder: shape,
+        hoverColor: const Color(0x1A0D9488),
+        splashColor: const Color(0x330D9488),
+        highlightColor: Colors.transparent,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Text(label,
+              style: TextStyle(
+                  fontSize: 13,
+                  color: selected ? const Color(0xFF115E59) : null,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.normal)),
+        ),
+      ),
+    );
+  }
+}
+
 class PolyDeskSidebarItem {
   final IconData icon;
   final String label;
@@ -112,21 +153,27 @@ class PolyDeskSidebar extends StatelessWidget {
   }
 
   Widget _statusBox() {
-    final fp = bind.mainGetOperatorKeyFingerprint();
-    if (fp.isEmpty) return const SizedBox.shrink();
-    final shortFp = '${fp.split('-').take(2).join('-')}-…';
+    final state = bind.mainGetOperatorKeyState();
+    if (state.isEmpty) return const SizedBox.shrink();
+    final ok = state == 'ok';
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
           color: kPdNavy2, borderRadius: BorderRadius.circular(10)),
       child: Row(children: [
-        const Icon(Icons.key_outlined, size: 14, color: kPdTealLight),
+        Icon(Icons.key_outlined,
+            size: 14, color: ok ? kPdTealLight : const Color(0xFFF87171)),
         const SizedBox(width: 8),
         Expanded(
-          child: Text('${translate('Operator key')}: $shortFp',
+          child: Text('${translate('Operator key')}: ',
               style: const TextStyle(fontSize: 12, color: kPdNavText),
               overflow: TextOverflow.ellipsis),
         ),
+        Text(ok ? 'OK' : 'Error',
+            style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: ok ? const Color(0xFF34D399) : const Color(0xFFF87171))),
       ]),
     );
   }

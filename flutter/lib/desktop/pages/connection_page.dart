@@ -17,7 +17,7 @@ import 'package:flutter_hbb/models/peer_model.dart';
 import '../../common.dart';
 import '../../common/formatter/id_formatter.dart';
 import '../../common/widgets/peer_tab_page.dart';
-import '../widgets/polydesk_recent_peers.dart';
+import '../../common/widgets/peers_view.dart';
 import '../widgets/polydesk_sidebar.dart';
 import 'polydesk_tunnels_page.dart';
 import '../../common/widgets/autocomplete.dart';
@@ -711,35 +711,43 @@ class _ConnectionPageState extends State<ConnectionPage>
   }
 
   void _connectHomeType(String id) {
-    final login = _homeApproval.value ? 'request-approval' : '';
+    final approval = _homeApproval.value;
+    final login = approval ? 'request-approval' : '';
+    // Reuse an open screen session to this device instead of asking again.
+    final token =
+        approval ? null : bind.mainGetPeerConnToken(id: id.replaceAll(' ', ''));
     switch (_homeConnType.value) {
       case 'file':
-        connect(context, id, isFileTransfer: true, loginMethod: login);
+        connect(context, id,
+            isFileTransfer: true, loginMethod: login, connToken: token);
         break;
       case 'camera':
-        connect(context, id, isViewCamera: true, loginMethod: login);
+        connect(context, id,
+            isViewCamera: true, loginMethod: login, connToken: token);
         break;
       case 'terminal':
-        connect(context, id, isTerminal: true, loginMethod: login);
+        connect(context, id,
+            isTerminal: true, loginMethod: login, connToken: token);
         break;
       case 'tunnel':
-        connect(context, id, isTcpTunneling: true, loginMethod: login);
+        connect(context, id,
+            isTcpTunneling: true, loginMethod: login, connToken: token);
         break;
       case 'rdp':
-        connect(context, id, isRDP: true, loginMethod: login);
+        connect(context, id, isRDP: true, loginMethod: login, connToken: token);
         break;
       case 'ssh':
       case 'vnc':
         {
-        final type = _homeConnType.value;
-        final port = polyDeskDefaultPort(type);
-        startPolyDeskTunnel(
-            context,
-            PolyDeskTunnel(
-                id: id.replaceAll(' ', ''),
-                type: type,
-                port: port,
-                localPort: polyDeskDefaultLocalPort(type, port)));
+          final type = _homeConnType.value;
+          final port = polyDeskDefaultPort(type);
+          startPolyDeskTunnel(
+              context,
+              PolyDeskTunnel(
+                  id: id.replaceAll(' ', ''),
+                  type: type,
+                  port: port,
+                  localPort: polyDeskDefaultLocalPort(type, port)));
         }
         break;
       default:
@@ -759,7 +767,6 @@ class _ConnectionPageState extends State<ConnectionPage>
       if (tunnels) ('ssh', 'SSH'),
       if (tunnels) ('vnc', 'VNC'),
     ];
-    const selected = Color(0xFFCCFBF1);
     return Align(
       alignment: Alignment.centerLeft,
       child: Obx(() => Wrap(
@@ -767,22 +774,18 @@ class _ConnectionPageState extends State<ConnectionPage>
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              ...types.map((t) => ChoiceChip(
-                    label: Text(t.$2),
+              ...types.map((t) => PolyDeskChoice(
+                    label: t.$2,
                     selected: _homeConnType.value == t.$1,
-                    selectedColor: selected,
-                    side: BorderSide(
-                        color: _homeConnType.value == t.$1
-                            ? kPdTeal
-                            : const Color(0xFFCBD5E1)),
+                    onTap: () => _homeConnType.value = t.$1,
+                  )),
                     onSelected: (_) => _homeConnType.value = t.$1,
                   )),
               const SizedBox(width: 8),
-              FilterChip(
-                label: Text(translate('Request approval')),
+              PolyDeskChoice(
+                label: translate('Request approval'),
                 selected: _homeApproval.value,
-                selectedColor: selected,
-                onSelected: (v) => _homeApproval.value = v,
+                onTap: () => _homeApproval.value = !_homeApproval.value,
               ),
             ],
           )),
@@ -826,7 +829,7 @@ class _ConnectionPageState extends State<ConnectionPage>
                                 child: Text(translate('All devices'))),
                         ]),
                         const SizedBox(height: 8),
-                        const Expanded(child: PolyDeskRecentPeers()),
+                        Expanded(child: RecentPeersView()),
                       ],
                     );
                     if (widget.side == null) return recent;

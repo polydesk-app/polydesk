@@ -1,11 +1,16 @@
+import 'dart:async';
 import 'dart:convert';
+
+import 'package:desktop_multi_window/desktop_multi_window.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/desktop/pages/port_forward_page.dart';
 import 'package:flutter_hbb/desktop/widgets/polydesk_sidebar.dart';
 import 'package:flutter_hbb/desktop/widgets/tunnel_client_launcher.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
+import 'package:flutter_hbb/utils/multi_window_manager.dart';
 import 'package:get/get.dart';
 
 const _kOptionTunnels = 'polydesk-tunnels';
@@ -112,11 +117,45 @@ Future<void> startPolyDeskTunnel(BuildContext context, PolyDeskTunnel t,
     {bool openClient = true}) async {
   await bind.mainAddPeerPortForward(
       id: t.id, localPort: t.localPort, remoteHost: t.host, remotePort: t.port);
-  connect(context, t.id, isTcpTunneling: true);
+  connect(context, t.id,
+      isTcpTunneling: true, connToken: bind.mainGetPeerConnToken(id: t.id));
+  if (openClient) {
+    Future.delayed(const Duration(seconds: 4), () => openPolyDeskTunnelClient(t));
+  }
+}
+
+void openPolyDeskTunnelClient(PolyDeskTunnel t) {
   final kind = _clientKind(t);
-  if (openClient && kind != null) {
-    Future.delayed(const Duration(seconds: 4),
-        () => openTunnelClient(kind, t.localPort));
+  if (kind != null) openTunnelClient(kind, t.localPort);
+}
+
+String _plainId(String id) => id.replaceAll(' ', '');
+
+/// Running rules of all open tunnel windows: device id -> local ports.
+Future<Map<String, Set<int>>> polyDeskRunningTunnels() async {
+  final result = <String, Set<int>>{};
+  for (final wid in rustDeskWinManager.portForwardWindowIds()) {
+    try {
+      final res =
+          await DesktopMultiWindow.invokeMethod(wid, kPolyDeskTunnelRules, null);
+      if (res is! String || res.isEmpty) continue;
+      (jsonDecode(res) as Map).forEach((id, ports) {
+        result.putIfAbsent(_plainId('$id'), () => {}).addAll(
+            (ports as List).map((e) => int.tryParse('$e') ?? 0));
+      });
+    } catch (_) {
+      // The window may be closing.
+    }
+  }
+  return result;
+}
+
+Future<void> stopPolyDeskTunnel(PolyDeskTunnel t) async {
+  for (final wid in rustDeskWinManager.portForwardWindowIds()) {
+    try {
+      await DesktopMultiWindow.invokeMethod(wid, kPolyDeskTunnelStop,
+          jsonEncode({'id': t.id, 'port': t.localPort}));
+    } catch (_) {}
   }
 }
 
@@ -138,9 +177,28 @@ class _PolyDeskTunnelsPageState extends State<PolyDeskTunnelsPage> {
   String type = 'rdp';
   bool openClient = true;
   String msg = '';
+  Map<String, Set<int>> running = {};
+  Timer? _statusTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshStatus();
+    _statusTimer =
+        Timer.periodic(const Duration(seconds: 3), (_) => _refreshStatus());
+  }
+
+  Future<void> _refreshStatus() async {
+    final r = await polyDeskRunningTunnels();
+    if (mounted) setState(() => running = r);
+  }
+
+  bool _isRunning(PolyDeskTunnel t) =>
+      running[_plainId(t.id)]?.contains(t.localPort) ?? false;
 
   @override
   void dispose() {
+    _statusTimer?.cancel();
     for (final c in [idCtrl, hostCtrl, portCtrl, localCtrl, nameCtrl]) {
       c.dispose();
     }
@@ -274,12 +332,38 @@ class _PolyDeskTunnelsPageState extends State<PolyDeskTunnelsPage> {
             ],
           ),
         ),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-              backgroundColor: kPdTeal, foregroundColor: Colors.white),
-          onPressed: () => startPolyDeskTunnel(context, t),
-          child: Text(translate('Start')),
+        Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: Text(translate(_isRunning(t) ? 'Running' : 'Stopped'),
+              style: TextStyle(
+                  fontSize: 13,
+                  color: _isRunning(t)
+                      ? const Color(0xFF10B981)
+                      : const Color(0xFF94A3B8))),
         ),
+        if (_isRunning(t)) ...[
+          if (_clientKind(t) != null)
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: kPdTeal, foregroundColor: Colors.white),
+              onPressed: () => openPolyDeskTunnelClient(t),
+              child: Text(translate('Open')),
+            ),
+          const SizedBox(width: 8),
+          OutlinedButton(
+            onPressed: () async {
+              await stopPolyDeskTunnel(t);
+              _refreshStatus();
+            },
+            child: Text(translate('Stop')),
+          ),
+        ] else
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+                backgroundColor: kPdTeal, foregroundColor: Colors.white),
+            onPressed: () => startPolyDeskTunnel(context, t),
+            child: Text(translate('Start')),
+          ),
         const SizedBox(width: 8),
         OutlinedButton(
             onPressed: () => _edit(i), child: Text(translate('Edit'))),
@@ -334,11 +418,10 @@ class _PolyDeskTunnelsPageState extends State<PolyDeskTunnelsPage> {
             spacing: 8,
             runSpacing: 8,
             children: _kTypes
-                .map((t) => ChoiceChip(
-                      label: Text(labels[t]!),
+                .map((t) => PolyDeskChoice(
+                      label: labels[t]!,
                       selected: type == t,
-                      selectedColor: const Color(0xFFCCFBF1),
-                      onSelected: (_) => _setType(t),
+                      onTap: () => _setType(t),
                     ))
                 .toList(),
           ),

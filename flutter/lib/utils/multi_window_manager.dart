@@ -417,6 +417,8 @@ class RustDeskMultiWindowManager {
     return MultiWindowCallResult(wnds[0], res);
   }
 
+  List<int> portForwardWindowIds() => List.of(_portForwardWindows);
+
   List<int> _findWindowsByType(WindowType type) {
     switch (type) {
       case WindowType.Main:

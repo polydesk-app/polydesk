@@ -883,6 +883,14 @@ class RustdeskImpl {
     return Future.value('');
   }
 
+  String mainGetOperatorKeyState({dynamic hint}) {
+    return '';
+  }
+
+  String? mainGetPeerConnToken({required String id, dynamic hint}) {
+    return null;
+  }
+
   Future<void> mainAddPeerPortForward(
       {required String id,
       required int localPort,

@@ -882,5 +882,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Open the client after start", "Открыть клиент после запуска"),
         ("Save and start", "Сохранить и запустить"),
         ("No saved tunnels yet", "Сохранённых туннелей пока нет"),
+        ("Running", "Работает"),
+        ("Stopped", "Остановлен"),
     ].iter().cloned().collect();
 }

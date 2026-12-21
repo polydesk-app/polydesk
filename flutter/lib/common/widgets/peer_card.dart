@@ -281,8 +281,85 @@ class _PeerCardState extends State<_PeerCard>
     );
   }
 
+  /// PolyDesk desktop card: status, name, ID and quick connection buttons.
+  Widget _buildPolyDeskPeerCard(
+      BuildContext context, Peer peer, Rx<BoxDecoration?> deco) {
+    final name = peer.alias.isNotEmpty
+        ? peer.alias
+        : (peer.hostname.isNotEmpty ? peer.hostname : formatID(peer.id));
+    final sub = [formatID(peer.id), if (peer.platform.isNotEmpty) peer.platform]
+        .join(' · ');
+    Widget button(String label, VoidCallback onPressed,
+            {bool primary = false}) =>
+        Padding(
+          padding: const EdgeInsets.only(right: 6),
+          child: SizedBox(
+            height: 30,
+            child: primary
+                ? ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                        backgroundColor: MyTheme.accent,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 12)),
+                    onPressed: onPressed,
+                    child: Text(label))
+                : OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 12)),
+                    onPressed: onPressed,
+                    child: Text(label)),
+          ),
+        );
+    return Obx(() => Container(
+          foregroundDecoration: deco.value,
+          decoration: BoxDecoration(
+            color: Theme.of(context).cardColor,
+            borderRadius: BorderRadius.circular(_cardRadius),
+            boxShadow: const [
+              BoxShadow(color: Color(0x140F172A), blurRadius: 3)
+            ],
+          ),
+          padding: const EdgeInsets.fromLTRB(14, 6, 2, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                getOnline(8, peer.online),
+                Expanded(
+                  child: Text(name,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 15, fontWeight: FontWeight.w700)),
+                ),
+                checkBoxOrActionMoreLandscape(peer, isTile: false),
+              ]),
+              Text(sub,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall),
+              const Spacer(),
+              Row(children: [
+                button(translate('Screen'), () => widget.connect(context, peer.id),
+                    primary: true),
+                button(
+                    translate('Files'),
+                    () => connect(context, peer.id,
+                        isFileTransfer: true,
+                        connToken: bind.mainGetPeerConnToken(id: peer.id))),
+                if (isWindows && peer.platform == kPeerPlatformWindows)
+                  button(
+                      'RDP',
+                      () => connect(context, peer.id,
+                          isRDP: true,
+                          connToken: bind.mainGetPeerConnToken(id: peer.id))),
+              ]),
+            ],
+          ),
+        ));
+  }
+
   Widget _buildPeerCard(
       BuildContext context, Peer peer, Rx<BoxDecoration?> deco) {
+    if (isDesktop) return _buildPolyDeskPeerCard(context, peer, deco);
     hideUsernameOnCard ??=
         bind.mainGetBuildinOption(key: kHideUsernameOnCard) == 'Y';
     final name = hideUsernameOnCard == true
