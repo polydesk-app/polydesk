@@ -866,5 +866,12 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("tunnel_key_only_tip", "ટનલ ફક્ત ઓપરેટર કી સાથે, સૂચિ તપાસ્યા વિના કોઈપણ સરનામે; પાસવર્ડથી પ્રવેશ પર ટનલ નહીં"),
         ("Tunnels require an operator key", "ટનલ માટે ઓપરેટર કી જરૂરી છે"),
         ("Not allowed for this operator key", "આ ઓપરેટર કી માટે મંજૂર નથી"),
+        ("Devices", ""),
+        ("Screen", ""),
+        ("Files", ""),
+        ("Tunnel", ""),
+        ("This computer", ""),
+        ("All devices", ""),
+        ("Copy", ""),
     ].iter().cloned().collect();
 }

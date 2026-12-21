@@ -24,6 +24,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:window_size/window_size.dart' as window_size;
 import '../widgets/button.dart';
+import '../widgets/polydesk_sidebar.dart';
+import '../../common/widgets/peer_tab_page.dart';
 
 class DesktopHomePage extends StatefulWidget {
   const DesktopHomePage({Key? key}) : super(key: key);
@@ -55,10 +57,13 @@ class _DesktopHomePageState extends State<DesktopHomePage>
 
   final GlobalKey _childKey = GlobalKey();
 
+  final RxInt _section = 0.obs;
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final isIncomingOnly = bind.isIncomingOnly();
+    if (!isIncomingOnly) return _buildBlock(child: _buildPolyDeskHome(context));
     return _buildBlock(
         child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -68,6 +73,161 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         if (!isIncomingOnly) Expanded(child: buildRightPane(context)),
       ],
     ));
+  }
+
+  Widget _buildPolyDeskHome(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PolyDeskSidebar(
+          selected: _section,
+          items: const [
+            PolyDeskSidebarItem(Icons.home_outlined, 'Home'),
+            PolyDeskSidebarItem(Icons.devices_outlined, 'Devices'),
+          ],
+          onSettings: bind.isDisableSettings()
+              ? null
+              : () {
+                  if (DesktopSettingPage.tabKeys.isNotEmpty) {
+                    DesktopSettingPage.switch2page(
+                        DesktopSettingPage.tabKeys[0]);
+                  }
+                },
+        ),
+        Expanded(
+          child: Container(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: Obx(() => IndexedStack(
+                  index: _section.value,
+                  children: [
+                    ConnectionPage(
+                      homeLayout: true,
+                      side: _buildPolyDeskSide(context),
+                      onAllDevices: () => _section.value = 1,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                      child: PeerTabPage(),
+                    ),
+                  ],
+                )),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPolyDeskSide(BuildContext context) {
+    final isOutgoingOnly = bind.isOutgoingOnly();
+    return ChangeNotifierProvider.value(
+      value: gFFI.serverModel,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!isOutgoingOnly) buildPresetPasswordWarning(),
+          if (!isOutgoingOnly)
+            Consumer<ServerModel>(
+                builder: (context, model, child) =>
+                    _buildThisComputerCard(context, model)),
+          Obx(() => buildHelpCards(stateGlobal.updateUrl.value)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildThisComputerCard(BuildContext context, ServerModel model) {
+    final showOneTime = model.approveMode != 'click' &&
+        model.verificationMethod != kUsePermanentPassword;
+    const label = TextStyle(fontSize: 12, color: kPdMuted);
+    Widget iconButton(IconData icon, String tip, VoidCallback onPressed) =>
+        Padding(
+          padding: const EdgeInsets.only(left: 6),
+          child: Tooltip(
+            message: translate(tip),
+            child: Material(
+              color: kPdNavy2,
+              borderRadius: BorderRadius.circular(8),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: onPressed,
+                child: SizedBox(
+                    width: 34,
+                    height: 34,
+                    child: Icon(icon, size: 16, color: kPdNavText)),
+              ),
+            ),
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+          color: kPdNavy, borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(translate('This computer'),
+              style: const TextStyle(
+                  color: Color(0xFF99F6E4),
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700)),
+          const SizedBox(height: 16),
+          Text(translate('ID'), style: label),
+          Row(children: [
+            Expanded(
+              child: ValueListenableBuilder<TextEditingValue>(
+                valueListenable: model.serverId,
+                builder: (_, v, __) => SelectableText(v.text,
+                    style: const TextStyle(
+                        color: kPdWhite, fontSize: 28, letterSpacing: 1)),
+              ),
+            ),
+            iconButton(Icons.copy_outlined, 'Copy', () {
+              Clipboard.setData(ClipboardData(text: model.serverId.text));
+              showToast(translate('Copied'));
+            }),
+          ]),
+          const SizedBox(height: 14),
+          Text(translate('One-time Password'), style: label),
+          Row(children: [
+            Expanded(
+              child: ValueListenableBuilder<TextEditingValue>(
+                valueListenable: model.serverPasswd,
+                builder: (_, v, __) => SelectableText(v.text,
+                    style: const TextStyle(color: kPdWhite, fontSize: 22)),
+              ),
+            ),
+            if (showOneTime)
+              iconButton(Icons.copy_outlined, 'Copy', () {
+                Clipboard.setData(
+                    ClipboardData(text: model.serverPasswd.text));
+                showToast(translate('Copied'));
+              }),
+            if (showOneTime)
+              iconButton(Icons.refresh, 'Refresh Password',
+                  () => bind.mainUpdateTemporaryPassword()),
+            if (!bind.isDisableSettings())
+              iconButton(Icons.edit_outlined, 'Change Password',
+                  () => DesktopSettingPage.switch2page(SettingsTabKey.safety)),
+          ]),
+          const SizedBox(height: 14),
+          Obx(() {
+            final (color, text) = polyDeskServiceStatus();
+            return Row(children: [
+              Container(
+                  width: 8,
+                  height: 8,
+                  decoration:
+                      BoxDecoration(color: color, shape: BoxShape.circle)),
+              const SizedBox(width: 8),
+              Expanded(
+                  child: Text(text,
+                      style: const TextStyle(
+                          fontSize: 13, color: Color(0xFFA7F3D0)))),
+            ]);
+          }),
+        ],
+      ),
+    );
   }
 
   Widget _buildBlock({required Widget child}) {

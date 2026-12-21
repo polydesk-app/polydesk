@@ -866,5 +866,12 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("tunnel_key_only_tip", "通道僅限操作員金鑰，可連到任意位址且不檢查清單；以密碼登入時無通道"),
         ("Tunnels require an operator key", "通道需要操作員金鑰"),
         ("Not allowed for this operator key", "此操作員金鑰不允許"),
+        ("Devices", ""),
+        ("Screen", ""),
+        ("Files", ""),
+        ("Tunnel", ""),
+        ("This computer", ""),
+        ("All devices", ""),
+        ("Copy", ""),
     ].iter().cloned().collect();
 }

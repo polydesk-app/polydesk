@@ -866,5 +866,12 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("tunnel_key_only_tip", "Tunneler kun med operatørnøgle, til enhver adresse uden kontrol af listen; ingen tunneler ved logon med adgangskode"),
         ("Tunnels require an operator key", "Tunneler kræver en operatørnøgle"),
         ("Not allowed for this operator key", "Ikke tilladt for denne operatørnøgle"),
+        ("Devices", ""),
+        ("Screen", ""),
+        ("Files", ""),
+        ("Tunnel", ""),
+        ("This computer", ""),
+        ("All devices", ""),
+        ("Copy", ""),
     ].iter().cloned().collect();
 }

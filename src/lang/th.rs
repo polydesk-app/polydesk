@@ -866,5 +866,12 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("tunnel_key_only_tip", "อุโมงค์เฉพาะคีย์ผู้ควบคุม ไปยังที่อยู่ใดก็ได้โดยไม่ตรวจรายการ เข้าด้วยรหัสผ่านไม่มีอุโมงค์"),
         ("Tunnels require an operator key", "อุโมงค์ต้องใช้คีย์ผู้ควบคุม"),
         ("Not allowed for this operator key", "ไม่อนุญาตสำหรับคีย์ผู้ควบคุมนี้"),
+        ("Devices", ""),
+        ("Screen", ""),
+        ("Files", ""),
+        ("Tunnel", ""),
+        ("This computer", ""),
+        ("All devices", ""),
+        ("Copy", ""),
     ].iter().cloned().collect();
 }

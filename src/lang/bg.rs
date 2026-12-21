@@ -866,5 +866,12 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("tunnel_key_only_tip", "Тунели само с ключ на оператор, към всеки адрес без проверка на списъка; при вход с парола няма тунели"),
         ("Tunnels require an operator key", "За тунелите е нужен ключ на оператор"),
         ("Not allowed for this operator key", "Не е разрешено за този ключ на оператор"),
+        ("Devices", ""),
+        ("Screen", ""),
+        ("Files", ""),
+        ("Tunnel", ""),
+        ("This computer", ""),
+        ("All devices", ""),
+        ("Copy", ""),
     ].iter().cloned().collect();
 }

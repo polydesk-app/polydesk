@@ -866,5 +866,12 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("tunnel_key_only_tip", "Tunelak operadore-gakoarekin soilik, edozein helbidetara zerrenda egiaztatu gabe; pasahitzarekin ez dago tunelik"),
         ("Tunnels require an operator key", "Tunelek operadore-gakoa behar dute"),
         ("Not allowed for this operator key", "Ez dago baimenduta operadore-gako honentzat"),
+        ("Devices", ""),
+        ("Screen", ""),
+        ("Files", ""),
+        ("Tunnel", ""),
+        ("This computer", ""),
+        ("All devices", ""),
+        ("Copy", ""),
     ].iter().cloned().collect();
 }

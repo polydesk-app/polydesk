@@ -866,5 +866,12 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("tunnel_key_only_tip", "الأنفاق فقط بمفتاح المشغّل، إلى أي عنوان دون التحقق من القائمة؛ لا أنفاق عند الدخول بكلمة المرور"),
         ("Tunnels require an operator key", "تتطلب الأنفاق مفتاح مشغّل"),
         ("Not allowed for this operator key", "غير مسموح لمفتاح المشغّل هذا"),
+        ("Devices", ""),
+        ("Screen", ""),
+        ("Files", ""),
+        ("Tunnel", ""),
+        ("This computer", ""),
+        ("All devices", ""),
+        ("Copy", ""),
     ].iter().cloned().collect();
 }

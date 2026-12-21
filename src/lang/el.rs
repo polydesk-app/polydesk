@@ -866,5 +866,12 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("tunnel_key_only_tip", "Σήραγγες μόνο με κλειδί χειριστή, προς οποιαδήποτε διεύθυνση χωρίς έλεγχο της λίστας· χωρίς σήραγγες με κωδικό πρόσβασης"),
         ("Tunnels require an operator key", "Οι σήραγγες απαιτούν κλειδί χειριστή"),
         ("Not allowed for this operator key", "Δεν επιτρέπεται για αυτό το κλειδί χειριστή"),
+        ("Devices", ""),
+        ("Screen", ""),
+        ("Files", ""),
+        ("Tunnel", ""),
+        ("This computer", ""),
+        ("All devices", ""),
+        ("Copy", ""),
     ].iter().cloned().collect();
 }

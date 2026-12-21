@@ -866,5 +866,12 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("tunnel_key_only_tip", "Alagutak csak operátori kulccsal, bármely címre a lista ellenőrzése nélkül; jelszavas belépésnél nincs alagút"),
         ("Tunnels require an operator key", "Az alagutakhoz operátori kulcs kell"),
         ("Not allowed for this operator key", "Ehhez az operátori kulcshoz nem engedélyezett"),
+        ("Devices", ""),
+        ("Screen", ""),
+        ("Files", ""),
+        ("Tunnel", ""),
+        ("This computer", ""),
+        ("All devices", ""),
+        ("Copy", ""),
     ].iter().cloned().collect();
 }

@@ -866,5 +866,12 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("tunnel_key_only_tip", "გვირაბები მხოლოდ ოპერატორის გასაღებით, ნებისმიერ მისამართზე სიის შემოწმების გარეშე; პაროლით შესვლისას გვირაბები არ არის"),
         ("Tunnels require an operator key", "გვირაბებს ოპერატორის გასაღები სჭირდება"),
         ("Not allowed for this operator key", "ამ ოპერატორის გასაღებისთვის დაუშვებელია"),
+        ("Devices", ""),
+        ("Screen", ""),
+        ("Files", ""),
+        ("Tunnel", ""),
+        ("This computer", ""),
+        ("All devices", ""),
+        ("Copy", ""),
     ].iter().cloned().collect();
 }
