@@ -902,5 +902,11 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("tunnels_by_key_tip", ""),
         ("Expires", ""),
         ("No expiry", ""),
+        ("Direct", ""),
+        ("Via relay", ""),
+        ("Add device", ""),
+        ("Please enter the ID", ""),
+        ("Network and server", ""),
+        ("Screen and sound", ""),
    ].iter().cloned().collect();
 }

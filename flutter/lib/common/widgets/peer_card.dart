@@ -348,12 +348,28 @@ class _PeerCardState extends State<_PeerCard>
                     () => connect(context, peer.id,
                         isFileTransfer: true,
                         connToken: bind.mainGetPeerConnToken(id: peer.id))),
+                button(
+                    translate('Tunnel'),
+                    () => connect(context, peer.id,
+                        isTcpTunneling: true,
+                        connToken: bind.mainGetPeerConnToken(id: peer.id))),
                 if (isWindows && peer.platform == kPeerPlatformWindows)
-                  button(
-                      'RDP',
-                      () => connect(context, peer.id,
-                          isRDP: true,
-                          connToken: bind.mainGetPeerConnToken(id: peer.id))),
+                  Tooltip(
+                    message: 'RDP',
+                    child: SizedBox(
+                      width: 34,
+                      height: 30,
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
+                        iconSize: 18,
+                        icon: const Icon(Icons.desktop_windows_outlined),
+                        onPressed: () => connect(context, peer.id,
+                            isRDP: true,
+                            connToken:
+                                bind.mainGetPeerConnToken(id: peer.id)),
+                      ),
+                    ),
+                  ),
               ]),
             ],
           ),

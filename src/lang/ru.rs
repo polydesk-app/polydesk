@@ -902,5 +902,11 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("tunnels_by_key_tip", "Туннели работают только при входе по ключу оператора — к любому адресу в сети этого компьютера. При входе по паролю или подтверждению туннелей нет."),
         ("Expires", "Действует до"),
         ("No expiry", "Бессрочно"),
+        ("Direct", "Напрямую"),
+        ("Via relay", "Через ретранслятор"),
+        ("Add device", "Добавить устройство"),
+        ("Please enter the ID", "Введите ID"),
+        ("Network and server", "Сеть и сервер"),
+        ("Screen and sound", "Экран и звук"),
     ].iter().cloned().collect();
 }
