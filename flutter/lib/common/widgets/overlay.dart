@@ -12,6 +12,59 @@ import '../../models/chat_model.dart';
 import '../../models/model.dart';
 import 'chat_page.dart';
 
+/// PolyDesk: chat docked along the right edge of a session window.
+class PolyDeskSideChat extends StatelessWidget {
+  final ChatModel chatModel;
+  final VoidCallback onClose;
+  const PolyDeskSideChat(
+      {Key? key, required this.chatModel, required this.onClose})
+      : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(children: [
+      Positioned(
+        top: 0,
+        right: 0,
+        bottom: 0,
+        width: 320,
+        child: Material(
+          elevation: 8,
+          color: Theme.of(context).scaffoldBackgroundColor,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                height: 40,
+                padding: const EdgeInsets.only(left: 14),
+                decoration: BoxDecoration(
+                  border: Border(
+                      bottom: BorderSide(color: Theme.of(context).dividerColor)),
+                ),
+                child: Row(children: [
+                  const Icon(Icons.chat_bubble_outline, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(translate('Chat'),
+                        style: const TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.w700)),
+                  ),
+                  IconButton(
+                    tooltip: translate('Close'),
+                    icon: const Icon(Icons.close, size: 18),
+                    onPressed: onClose,
+                  ),
+                ]),
+              ),
+              Expanded(child: ChatPage(chatModel: chatModel)),
+            ],
+          ),
+        ),
+      ),
+    ]);
+  }
+}
+
 class DraggableChatWindow extends StatelessWidget {
   const DraggableChatWindow(
       {Key? key,

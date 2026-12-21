@@ -304,5 +304,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("tunnels_page_tip", "Saved TCP tunnels to computers in a device's network"),
         ("incoming_permissions_tip", "Session permissions are changed in its connection window"),
         ("tunnels_by_key_tip", "Tunnels work only for operators who sign in with a key, to any address in this computer's network. Password or approval sign-ins get no tunnels."),
+        ("polydesk_labels_hint", "Comma separated, e.g.: office, warehouse"),
     ].iter().cloned().collect();
 }

@@ -756,3 +756,6 @@ extension WindowsTargetExt on int {
 }
 
 const kCheckSoftwareUpdateFinish = 'check_software_update_finish';
+
+/// PolyDesk: peer id whose session should open with the chat shown.
+const String kPolyDeskOpenChatFor = 'polydesk-open-chat-for';

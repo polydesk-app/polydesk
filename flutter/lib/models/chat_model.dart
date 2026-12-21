@@ -235,11 +235,15 @@ class ChatModel with ChangeNotifier {
               _blockableOverlayState.setMiddleBlocked(true);
             }
           },
-          child: DraggableChatWindow(
-              position: chatInitPos ?? chatWindowPosition,
-              width: 250,
-              height: 350,
-              chatModel: this));
+          // PolyDesk: in a desktop session window the chat is docked on the
+          // right side instead of floating over the remote screen.
+          child: (isDesktop && !isConnManager)
+              ? PolyDeskSideChat(chatModel: this, onClose: hideChatWindowOverlay)
+              : DraggableChatWindow(
+                  position: chatInitPos ?? chatWindowPosition,
+                  width: 250,
+                  height: 350,
+                  chatModel: this));
     });
     overlayState.insert(overlay);
     chatWindowOverlayEntry = overlay;

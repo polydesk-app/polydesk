@@ -909,5 +909,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Network and server", "Сеть и сервер"),
         ("Screen and sound", "Экран и звук"),
         ("Open session", "Открытый сеанс"),
+        ("Labels", "Метки"),
+        ("polydesk_labels_hint", "Через запятую, например: офис, склад"),
+        ("All", "Все"),
     ].iter().cloned().collect();
 }

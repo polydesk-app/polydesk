@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common/widgets/dialog.dart';
+import 'package:flutter_hbb/common/widgets/polydesk_tags.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/models/peer_tab_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
@@ -340,7 +341,11 @@ class _PeerCardState extends State<_PeerCard>
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodySmall),
               const Spacer(),
-              Row(children: [
+              // Shrinks a little on narrow cards rather than overflowing.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
                 button(translate('Screen'), () => widget.connect(context, peer.id),
                     primary: true),
                 button(
@@ -353,6 +358,23 @@ class _PeerCardState extends State<_PeerCard>
                     () => connect(context, peer.id,
                         isTcpTunneling: true,
                         connToken: bind.mainGetPeerConnToken(id: peer.id))),
+                Tooltip(
+                  message: translate('Chat'),
+                  child: SizedBox(
+                    width: 34,
+                    height: 30,
+                    child: IconButton(
+                      padding: EdgeInsets.zero,
+                      iconSize: 18,
+                      icon: const Icon(Icons.chat_bubble_outline),
+                      onPressed: () async {
+                        await bind.mainSetLocalOption(
+                            key: kPolyDeskOpenChatFor, value: peer.id);
+                        widget.connect(context, peer.id);
+                      },
+                    ),
+                  ),
+                ),
                 if (isWindows && peer.platform == kPeerPlatformWindows)
                   Tooltip(
                     message: 'RDP',
@@ -371,6 +393,7 @@ class _PeerCardState extends State<_PeerCard>
                     ),
                   ),
               ]),
+              ),
             ],
           ),
         ));
@@ -965,6 +988,18 @@ abstract class BasePeerCard extends StatelessWidget {
   }
 
   @protected
+  MenuEntryBase<String> _tagsAction(String id) {
+    return MenuEntryButton<String>(
+      childBuilder: (TextStyle? style) => Text(
+        translate('Labels'),
+        style: style,
+      ),
+      proc: () => polyDeskEditTagsDialog(id, _update),
+      padding: menuPadding,
+      dismissOnClicked: true,
+    );
+  }
+
   MenuEntryBase<String> _renameAction(String id) {
     return MenuEntryButton<String>(
       childBuilder: (TextStyle? style) => Text(
@@ -1188,6 +1223,9 @@ class RecentPeerCard extends BasePeerCard {
     if (isMobile || isDesktop || isWebDesktop) {
       menuItems.add(_renameAction(peer.id));
     }
+    if (isDesktop) {
+      menuItems.add(_tagsAction(peer.id));
+    }
     if (await bind.mainPeerHasPassword(id: peer.id)) {
       menuItems.add(_unrememberPasswordAction(peer.id));
     }
@@ -1230,6 +1268,9 @@ class FavoritePeerCard extends BasePeerCard {
     }
     if (isMobile || isDesktop || isWebDesktop) {
       menuItems.add(_renameAction(peer.id));
+    }
+    if (isDesktop) {
+      menuItems.add(_tagsAction(peer.id));
     }
     if (await bind.mainPeerHasPassword(id: peer.id)) {
       menuItems.add(_unrememberPasswordAction(peer.id));
