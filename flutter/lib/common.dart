@@ -2654,6 +2654,9 @@ connect(BuildContext context, String id,
         password: password,
         isSharedPassword: isSharedPassword,
         forceRelay: forceRelay,
+        // PolyDesk: keep the open session's token, so files, tunnels etc.
+        // started from the main window need no second sign-in.
+        connToken: connToken,
       );
     } else {
       await rustDeskWinManager.call(WindowType.Main, kWindowConnect, {
