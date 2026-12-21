@@ -13,6 +13,7 @@ import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/desktop/pages/connection_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
+import 'package:flutter_hbb/desktop/pages/polydesk_chat_page.dart';
 import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
 import 'package:flutter_hbb/models/peer_tab_model.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
@@ -62,10 +63,11 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   final GlobalKey _childKey = GlobalKey();
 
   final RxInt _section = 0.obs;
+  late final int _chatIndex = bind.isOutgoingOnly() ? 3 : 4;
   late final int _settingsIndex = bind.isDisableSettings() ||
           DesktopSettingPage.tabKeys.isEmpty
       ? -1
-      : (bind.isOutgoingOnly() ? 3 : 4);
+      : _chatIndex + 1;
 
   void _openSettings(SettingsTabKey page) {
     if (_settingsIndex < 0) return;
@@ -102,6 +104,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
             const PolyDeskSidebarItem(Icons.alt_route, 'Tunnels'),
             if (!bind.isOutgoingOnly())
               const PolyDeskSidebarItem(Icons.login, 'Incoming sessions'),
+            const PolyDeskSidebarItem(Icons.chat_bubble_outline, 'Chat'),
             if (_settingsIndex >= 0)
               const PolyDeskSidebarItem(Icons.settings_outlined, 'Settings'),
           ],
@@ -145,6 +148,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                     ),
                     const PolyDeskTunnelsPage(),
                     if (!bind.isOutgoingOnly()) const PolyDeskIncomingPage(),
+                    const PolyDeskChatPage(),
                     if (_settingsIndex >= 0)
                       DesktopSettingPage(
                           initialTabkey: DesktopSettingPage.tabKeys[0]),
@@ -981,6 +985,11 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   void initState() {
     super.initState();
     polyDeskOpenSettings = _openSettings;
+    polyDeskShowChat = (id) {
+      _section.value = _chatIndex;
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => polyDeskStartChat?.call(id));
+    };
     _updateTimer = periodic_immediate(const Duration(seconds: 1), () async {
       await gFFI.serverModel.fetchID();
       final error = await bind.mainGetError();

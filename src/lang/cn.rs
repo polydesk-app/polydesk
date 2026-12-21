@@ -919,5 +919,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Sign in", ""),
         ("polydesk_password_tip", ""),
         ("Old version", ""),
+        ("Start chat", ""),
+        ("Open chats", ""),
+        ("polydesk_chat_empty", ""),
     ].iter().cloned().collect();
 }

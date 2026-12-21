@@ -306,5 +306,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("tunnels_by_key_tip", "Tunnels work only for operators who sign in with a key, to any address in this computer's network. Password or approval sign-ins get no tunnels."),
         ("polydesk_labels_hint", "Comma separated, e.g.: office, warehouse"),
         ("polydesk_password_tip", "Enter the password of the remote device."),
+        ("polydesk_chat_empty", "Pick a device on the left or enter an ID.\nChat works without a screen session; the first message may need approval on the other side."),
     ].iter().cloned().collect();
 }

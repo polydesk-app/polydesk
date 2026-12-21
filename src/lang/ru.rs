@@ -919,5 +919,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Sign in", "Войти"),
         ("polydesk_password_tip", "Введите пароль удалённого устройства."),
         ("Old version", "Старая версия"),
+        ("Start chat", "Начать чат"),
+        ("Open chats", "Открытые чаты"),
+        ("polydesk_chat_empty", "Выберите устройство слева или введите ID.\nЧат работает без сеанса экрана; при первом сообщении на той стороне может понадобиться подтверждение."),
     ].iter().cloned().collect();
 }

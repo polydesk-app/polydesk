@@ -6439,6 +6439,10 @@ impl Connection<'_> {
     }
 
     fn is_file_transfer_scoped_misc(misc: &Misc) -> bool {
+        // PolyDesk: chat without a screen session runs over file transfer.
+        if matches!(misc.union.as_ref(), Some(misc::Union::ChatMessage(_))) {
+            return true;
+        }
         #[cfg(windows)]
         if matches!(misc.union.as_ref(), Some(misc::Union::SelectedSid(_))) {
             return true;
