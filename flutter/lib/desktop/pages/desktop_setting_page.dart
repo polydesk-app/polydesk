@@ -9,6 +9,7 @@ import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/widgets/audio_input.dart';
 import 'package:flutter_hbb/common/widgets/setting_widgets.dart';
 import 'package:flutter_hbb/desktop/widgets/operator_keys.dart';
+import 'package:flutter_hbb/desktop/widgets/polydesk_security.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_home_page.dart';
 import 'package:flutter_hbb/common/widgets/keyboard_shortcuts/page_body.dart';
@@ -1046,6 +1047,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
             preventMouseKeyBuilder(
               block: locked,
               child: Column(children: [
+                PolyDeskSecuritySection(enabled: !locked),
                 permissions(context),
                 password(context),
                 _Card(title: '2FA', children: [tfa()]),
@@ -1469,9 +1471,6 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
       ...directIp(context),
       whitelist(),
       idWhitelist(),
-      tunnelAllowedTargets(),
-      operatorKeys(),
-      operatorKey(),
       ...autoDisconnect(context),
       _OptionCheckBox(context, 'keep-awake-during-incoming-sessions-label',
           kOptionKeepAwakeDuringIncomingSessions,
@@ -1670,43 +1669,6 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
       onTap: enabled
           ? () {
               onChanged(!hasIdWhitelist.value);
-            }
-          : null,
-    ).marginOnly(left: _kCheckBoxLeftMargin);
-  }
-
-  Widget tunnelAllowedTargets() {
-    bool enabled = !locked;
-    RxBool hasTargets = tunnelAllowedTargetsNotEmpty().obs;
-    update() async {
-      hasTargets.value = tunnelAllowedTargetsNotEmpty();
-    }
-
-    onChanged(bool? checked) async {
-      changeTunnelAllowedTargets(callback: update);
-    }
-
-    final isOptFixed = isOptionFixed(kOptionTunnelAllowedTargets);
-    return GestureDetector(
-      child: Tooltip(
-        message: translate('tunnel_targets_tip'),
-        child: Obx(() => Row(
-              children: [
-                Checkbox(
-                        value: hasTargets.value,
-                        onChanged: enabled && !isOptFixed ? onChanged : null)
-                    .marginOnly(right: 5),
-                Expanded(
-                    child: Text(
-                  translate('Limit TCP tunnel targets'),
-                  style: TextStyle(color: disabledTextColor(context, enabled)),
-                ))
-              ],
-            )),
-      ),
-      onTap: enabled
-          ? () {
-              onChanged(!hasTargets.value);
             }
           : null,
     ).marginOnly(left: _kCheckBoxLeftMargin);

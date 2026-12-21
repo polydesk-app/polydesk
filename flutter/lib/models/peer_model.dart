@@ -22,6 +22,8 @@ class Peer {
   String device_group_name;
   String note;
   bool? sameServer;
+  // PolyDesk version last reported by the device; not synced anywhere.
+  String version = '';
 
   String getId() {
     if (alias != '') {
@@ -45,7 +47,8 @@ class Peer {
         loginName = json['loginName'] ?? '',
         device_group_name = json['device_group_name'] ?? '',
         note = json['note'] is String ? json['note'] : '',
-        sameServer = json['same_server'];
+        sameServer = json['same_server'],
+        version = json['version'] is String ? json['version'] : '';
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
@@ -163,6 +166,7 @@ class Peer {
         note: other.note,
         sameServer: other.sameServer);
     peer.online = other.online;
+    peer.version = other.version;
     return peer;
   }
 }

@@ -4074,10 +4074,6 @@ bool whitelistNotEmpty() {
   return v != '' && v != ',';
 }
 
-bool tunnelAllowedTargetsNotEmpty() {
-  return bind.mainGetOptionSync(key: kOptionTunnelAllowedTargets).trim().isNotEmpty;
-}
-
 bool idWhitelistNotEmpty() {
   final v = bind.mainGetOptionSync(key: kOptionIdWhitelist);
   return v != '' && v != ',';

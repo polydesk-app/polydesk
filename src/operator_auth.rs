@@ -57,12 +57,6 @@ pub fn auth_mode() -> AuthMode {
     parse_mode(&Config::get_option(keys::OPTION_OPERATOR_AUTH_MODE))
 }
 
-/// Tunnels only for operators who logged in with a key, without checking the
-/// allowed-targets list; password logins get no tunnels.
-pub fn tunnels_key_only() -> bool {
-    Config::get_option(keys::OPTION_TUNNEL_KEY_ONLY) == "Y"
-}
-
 fn parse_mode(v: &str) -> AuthMode {
     match v {
         "either" => AuthMode::KeyOrPassword,

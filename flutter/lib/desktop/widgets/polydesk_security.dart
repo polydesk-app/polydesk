@@ -1,0 +1,347 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/consts.dart';
+import 'package:flutter_hbb/desktop/widgets/operator_keys.dart';
+import 'package:flutter_hbb/desktop/widgets/polydesk_sidebar.dart';
+import 'package:flutter_hbb/models/platform_model.dart';
+
+/// Top of Settings → Security (design variant A): sign-in method, operators
+/// with keys, this computer's key and network access. Changes save at once.
+class PolyDeskSecuritySection extends StatefulWidget {
+  final bool enabled;
+  const PolyDeskSecuritySection({Key? key, required this.enabled})
+      : super(key: key);
+
+  @override
+  State<PolyDeskSecuritySection> createState() =>
+      _PolyDeskSecuritySectionState();
+}
+
+class _PolyDeskSecuritySectionState extends State<PolyDeskSecuritySection> {
+  late String mode;
+  late List<Map<String, dynamic>> operators;
+  late bool tunnels;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  void _load() {
+    mode = bind.mainGetOptionSync(key: kOptionOperatorAuthMode);
+    if (!kOperatorAuthModes.contains(mode)) mode = '';
+    operators = loadOperatorList();
+    tunnels =
+        option2bool(kOptionEnableTunnel, bind.mainGetOptionSync(key: kOptionEnableTunnel));
+  }
+
+  bool get _keysEditable =>
+      widget.enabled &&
+      !isOptionFixed(kOptionOperatorKeys) &&
+      !isOptionFixed(kOptionOperatorAuthMode);
+
+  Future<void> _saveOperators() => bind.mainSetOption(
+      key: kOptionOperatorKeys,
+      value: operators.isEmpty ? '' : jsonEncode(operators));
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 720),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _card(context, 'Sign-in to this computer', [
+            Text(translate('Login method'),
+                style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: List.generate(
+                  kOperatorAuthModes.length,
+                  (i) => PolyDeskChoice(
+                        label: translate(kOperatorAuthModeLabels[i]),
+                        selected: mode == kOperatorAuthModes[i],
+                        onTap: () async {
+                          if (!_keysEditable) return;
+                          setState(() => mode = kOperatorAuthModes[i]);
+                          await bind.mainSetOption(
+                              key: kOptionOperatorAuthMode, value: mode);
+                        },
+                      )),
+            ),
+          ]),
+          _card(context, 'Operators with keys', [
+            if (operators.isEmpty) Text(translate('No operators yet')),
+            for (final e in operators) _operatorRow(context, e),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.add, size: 18),
+                label: Text(translate('Add by request code')),
+                onPressed: _keysEditable ? _showAddOperator : null,
+              ),
+            ),
+          ]),
+          _card(context, "This computer's key", [_thisKey(context)]),
+          _card(context, 'Network access through this computer', [
+            Row(children: [
+              Switch(
+                value: tunnels,
+                onChanged: widget.enabled && !isOptionFixed(kOptionEnableTunnel)
+                    ? (v) async {
+                        setState(() => tunnels = v);
+                        await bind.mainSetOption(
+                            key: kOptionEnableTunnel,
+                            value: bool2option(kOptionEnableTunnel, v));
+                      }
+                    : null,
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: Text(translate('Allow tunnels'))),
+            ]),
+            Text(translate('tunnels_by_key_tip'),
+                style: Theme.of(context).textTheme.bodySmall),
+          ]),
+        ],
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context, String title, List<Widget> children) {
+    return Container(
+      margin: const EdgeInsets.only(left: 20, top: 15, right: 20),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: const [BoxShadow(color: Color(0x140F172A), blurRadius: 3)],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(translate(title),
+              style:
+                  const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 12),
+          ...children,
+        ],
+      ),
+    );
+  }
+
+  Widget _operatorRow(BuildContext context, Map<String, dynamic> e) {
+    final expires = '${e['expires'] ?? ''}';
+    final on = e['enabled'] != false;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            const Icon(Icons.key_outlined, size: 18, color: kPdTeal),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${e['name'] ?? ''}',
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  Text(
+                      '${translate('Fingerprint')}: ${operatorKeyFingerprint('${e['pk'] ?? ''}')}'
+                      ' · ${expires.isEmpty ? translate('No expiry') : '${translate('Expires')} $expires'}',
+                      style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
+            ),
+            Switch(
+              value: on,
+              onChanged: _keysEditable
+                  ? (v) async {
+                      setState(() => e['enabled'] = v);
+                      await _saveOperators();
+                    }
+                  : null,
+            ),
+            IconButton(
+              tooltip: translate('Delete'),
+              icon: const Icon(Icons.delete_outline),
+              onPressed: _keysEditable
+                  ? () async {
+                      setState(() => operators.remove(e));
+                      await _saveOperators();
+                    }
+                  : null,
+            ),
+          ]),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: kOperatorPerms
+                .map((p) => PolyDeskChoice(
+                      label: translate(p[1]),
+                      selected: e[p[0]] != false,
+                      onTap: () async {
+                        if (!_keysEditable) return;
+                        setState(() => e[p[0]] = e[p[0]] == false);
+                        await _saveOperators();
+                      },
+                    ))
+                .toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _thisKey(BuildContext context) {
+    final state = bind.mainGetOperatorKeyState();
+    final fp = bind.mainGetOperatorKeyFingerprint();
+    final ok = state == 'ok';
+    return Row(children: [
+      Icon(Icons.vpn_key_outlined,
+          color: state.isEmpty
+              ? null
+              : (ok ? const Color(0xFF10B981) : const Color(0xFFDC2626))),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Text(state.isEmpty
+            ? translate('No key on this computer')
+            : ok
+                ? '${translate('Fingerprint')}: $fp'
+                : '${translate('Operator key')}: Error'),
+      ),
+      ElevatedButton(
+        style: ElevatedButton.styleFrom(
+            backgroundColor: kPdTeal, foregroundColor: Colors.white),
+        onPressed: () async {
+          final c = await bind.mainGetOperatorRequestCode();
+          if (c.isEmpty) {
+            showToast(translate('Failed to create the operator key'));
+            return;
+          }
+          await Clipboard.setData(ClipboardData(text: c));
+          showToast(translate('Copied'));
+          if (mounted) setState(() {});
+        },
+        child: Text(translate('Copy request code')),
+      ),
+    ]);
+  }
+
+  void _showAddOperator() {
+    final codeCtrl = TextEditingController();
+    final nameCtrl = TextEditingController();
+    final expiresCtrl = TextEditingController();
+    final perms = {for (final p in kOperatorPerms) p[0]: true};
+    final dateRe = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+    List<String>? parsed;
+    var msg = '';
+    gFFI.dialogManager.show((setState, close, context) {
+      void add() async {
+        if (parsed == null) {
+          setState(() => msg = translate('Invalid request code'));
+          return;
+        }
+        final exp = expiresCtrl.text.trim();
+        if (exp.isNotEmpty && !dateRe.hasMatch(exp)) {
+          setState(() => msg = translate('Expiry date (YYYY-MM-DD, optional)'));
+          return;
+        }
+        final name =
+            nameCtrl.text.trim().isEmpty ? parsed![1] : nameCtrl.text.trim();
+        operators.removeWhere((e) => e['pk'] == parsed![0]);
+        operators.add({
+          'name': name,
+          'pk': parsed![0],
+          'expires': exp,
+          'enabled': true,
+          ...perms,
+        });
+        await _saveOperators();
+        if (mounted) this.setState(() {});
+        close();
+      }
+
+      return CustomAlertDialog(
+        title: Text(translate('Add operator')),
+        content: SizedBox(
+          width: 460,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: codeCtrl,
+                maxLines: 3,
+                minLines: 1,
+                decoration: InputDecoration(labelText: translate('Request code')),
+                onChanged: (v) => setState(() {
+                  parsed = parseOperatorRequestCode(v);
+                  if (parsed != null && nameCtrl.text.trim().isEmpty) {
+                    nameCtrl.text = parsed![1];
+                  }
+                  msg = '';
+                }),
+              ),
+              const SizedBox(height: 6),
+              if (codeCtrl.text.trim().isNotEmpty)
+                Text(
+                    parsed == null
+                        ? translate('Invalid request code')
+                        : '${translate('Fingerprint')}: ${operatorKeyFingerprint(parsed![0])}',
+                    style: TextStyle(
+                        color: parsed == null
+                            ? const Color(0xFFDC2626)
+                            : const Color(0xFF059669))),
+              TextField(
+                controller: nameCtrl,
+                decoration: InputDecoration(labelText: translate('Name')),
+              ),
+              TextField(
+                controller: expiresCtrl,
+                decoration: InputDecoration(
+                    labelText: translate('Expiry date (YYYY-MM-DD, optional)')),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: kOperatorPerms
+                    .map((p) => PolyDeskChoice(
+                          label: translate(p[1]),
+                          selected: perms[p[0]] == true,
+                          onTap: () =>
+                              setState(() => perms[p[0]] = !(perms[p[0]] ?? true)),
+                        ))
+                    .toList(),
+              ),
+              if (msg.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(msg, style: const TextStyle(color: Color(0xFFDC2626))),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          dialogButton('Cancel', onPressed: close, isOutline: true),
+          dialogButton('Add', onPressed: add),
+        ],
+        onSubmit: add,
+        onCancel: close,
+      );
+    });
+  }
+}

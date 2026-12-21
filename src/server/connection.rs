@@ -3230,17 +3230,8 @@ impl Connection<'_> {
                         return false;
                     }
                     let (addr, _is_rdp) = Self::normalize_port_forward_target(&mut pf);
-                    let rules = Config::get_option(keys::OPTION_TUNNEL_ALLOWED_TARGETS);
-                    if crate::operator_auth::tunnels_key_only() {
-                        // Checked after login: an operator key allows any target.
-                        self.tunnel_needs_key = true;
-                    } else if !super::tunnel_acl::target_allowed(&rules, &pf.host, pf.port) {
-                        log::warn!("port forward to {} refused by tunnel-allowed-targets", addr);
-                        self.send_login_error("Port forward target not allowed on this device")
-                            .await;
-                        sleep(1.).await;
-                        return false;
-                    }
+                    // Tunnels only for operator keys, to any target; checked after login.
+                    self.tunnel_needs_key = true;
                     self.port_forward_address = addr;
                 }
                 _ => {

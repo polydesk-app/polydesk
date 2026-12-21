@@ -893,5 +893,14 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Waiting for approval", ""),
         ("Audio", ""),
         ("incoming_permissions_tip", ""),
+        ("Sign-in to this computer", ""),
+        ("Operators with keys", ""),
+        ("Add by request code", ""),
+        ("This computer's key", ""),
+        ("Network access through this computer", ""),
+        ("Allow tunnels", ""),
+        ("tunnels_by_key_tip", ""),
+        ("Expires", ""),
+        ("No expiry", ""),
    ].iter().cloned().collect();
 }

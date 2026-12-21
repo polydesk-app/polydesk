@@ -3679,6 +3679,12 @@ impl LoginConfigHandler {
         };
         let mut config = self.load_config();
         config.info = serde;
+        if !pi.version.is_empty() {
+            // Shown on PolyDesk device cards.
+            config
+                .options
+                .insert("polydesk-peer-version".to_owned(), pi.version.clone());
+        }
         let password = self.password.clone();
         let password0 = config.password.clone();
         let remember = self.remember;

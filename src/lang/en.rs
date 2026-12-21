@@ -303,5 +303,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("tunnel_key_only_tip", "Tunnels only with an operator key, to any address without checking the list; no tunnels with a password"),
         ("tunnels_page_tip", "Saved TCP tunnels to computers in a device's network"),
         ("incoming_permissions_tip", "Session permissions are changed in its connection window"),
+        ("tunnels_by_key_tip", "Tunnels work only for operators who sign in with a key, to any address in this computer's network. Password or approval sign-ins get no tunnels."),
     ].iter().cloned().collect();
 }

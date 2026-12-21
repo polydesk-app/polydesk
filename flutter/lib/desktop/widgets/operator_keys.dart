@@ -51,6 +51,14 @@ List<String>? _parseRequestCode(String code) {
   }
 }
 
+List<String>? parseOperatorRequestCode(String code) => _parseRequestCode(code);
+
+List<Map<String, dynamic>> loadOperatorList() => _loadOperators();
+
+const kOperatorAuthModes = _kModes;
+const kOperatorAuthModeLabels = _kModeLabels;
+const kOperatorPerms = _kPerms;
+
 List<Map<String, dynamic>> _loadOperators() {
   final v = bind.mainGetOptionSync(key: kOptionOperatorKeys);
   if (v.trim().isEmpty) return [];
@@ -117,16 +125,13 @@ void changeOperatorKeys({Function()? callback}) async {
   var mode = await bind.mainGetOption(key: kOptionOperatorAuthMode);
   if (!_kModes.contains(mode)) mode = '';
   final operators = _loadOperators();
-  var tunnelKeyOnly =
-      await bind.mainGetOption(key: kOptionTunnelKeyOnly) == 'Y';
   final codeController = TextEditingController();
   final nameController = TextEditingController();
   final expiresController = TextEditingController();
   var msg = '';
   final dateRe = RegExp(r'^\d{4}-\d{2}-\d{2}$');
   final isOptFixed = isOptionFixed(kOptionOperatorKeys) ||
-      isOptionFixed(kOptionOperatorAuthMode) ||
-      isOptionFixed(kOptionTunnelKeyOnly);
+      isOptionFixed(kOptionOperatorAuthMode);
 
   gFFI.dialogManager.show((setState, close, context) {
     addOperator() {
@@ -179,14 +184,6 @@ void changeOperatorKeys({Function()? callback}) async {
                             : (_) => setState(() => mode = _kModes[i]),
                       )),
             ),
-            Row(children: [
-              Checkbox(
-                  value: tunnelKeyOnly,
-                  onChanged: isOptFixed
-                      ? null
-                      : (v) => setState(() => tunnelKeyOnly = v ?? false)),
-              Expanded(child: Text(translate('tunnel_key_only_tip'))),
-            ]),
             const SizedBox(height: 8.0),
             if (operators.isEmpty) Text(translate('No operators yet')),
             ...operators.map((e) => Column(
@@ -270,8 +267,6 @@ void changeOperatorKeys({Function()? callback}) async {
                 key: kOptionOperatorKeys,
                 value: operators.isEmpty ? '' : jsonEncode(operators));
             await bind.mainSetOption(key: kOptionOperatorAuthMode, value: mode);
-            await bind.mainSetOption(
-                key: kOptionTunnelKeyOnly, value: tunnelKeyOnly ? 'Y' : '');
             callback?.call();
             close();
           }),

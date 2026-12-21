@@ -893,5 +893,14 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Waiting for approval", "Ожидает подтверждения"),
         ("Audio", "Звук"),
         ("incoming_permissions_tip", "Права сеанса меняются в его окне управления"),
+        ("Sign-in to this computer", "Вход на этот компьютер"),
+        ("Operators with keys", "Операторы с ключами"),
+        ("Add by request code", "Добавить по коду запроса"),
+        ("This computer's key", "Ключ этого компьютера"),
+        ("Network access through this computer", "Доступ к сети через этот компьютер"),
+        ("Allow tunnels", "Разрешить туннели"),
+        ("tunnels_by_key_tip", "Туннели работают только при входе по ключу оператора — к любому адресу в сети этого компьютера. При входе по паролю или подтверждению туннелей нет."),
+        ("Expires", "Действует до"),
+        ("No expiry", "Бессрочно"),
     ].iter().cloned().collect();
 }
