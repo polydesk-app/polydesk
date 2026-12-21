@@ -883,6 +883,18 @@ class RustdeskImpl {
     return Future.value('');
   }
 
+  String mainGetIncomingSessions({dynamic hint}) {
+    return '[]';
+  }
+
+  String mainGetIncomingJournal({dynamic hint}) {
+    return '[]';
+  }
+
+  Future<void> mainCloseIncomingSession({required int id, dynamic hint}) {
+    return Future.value();
+  }
+
   String mainGetOperatorKeyState({dynamic hint}) {
     return '';
   }

@@ -884,5 +884,14 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("No saved tunnels yet", ""),
         ("Running", ""),
         ("Stopped", ""),
+        ("Incoming sessions", ""),
+        ("Connected now", ""),
+        ("No one is connected", ""),
+        ("Connection log", ""),
+        ("Approval", ""),
+        ("Not accepted", ""),
+        ("Waiting for approval", ""),
+        ("Audio", ""),
+        ("incoming_permissions_tip", ""),
    ].iter().cloned().collect();
 }

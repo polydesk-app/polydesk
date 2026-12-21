@@ -2535,7 +2535,17 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
+/// PolyDesk defaults; a custom client configuration can still override them.
+fn set_polydesk_defaults() {
+    config::DEFAULT_SETTINGS
+        .write()
+        .unwrap()
+        .entry(keys::OPTION_DIRECT_SERVER.to_owned())
+        .or_insert_with(|| "Y".to_owned());
+}
+
 pub fn load_custom_client() {
+    set_polydesk_defaults();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());

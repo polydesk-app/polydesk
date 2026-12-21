@@ -1631,6 +1631,8 @@ bool option2bool(String option, String value) {
 }
 
 String bool2option(String option, bool b) {
+  // Direct IP access is on by default in PolyDesk, so "off" must be stored.
+  if (option == kOptionDirectServer) return b ? 'Y' : 'N';
   String res;
   if (option.startsWith('enable-') &&
       option != kOptionEnableUdpPunch &&

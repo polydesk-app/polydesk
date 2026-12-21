@@ -65,6 +65,8 @@ mod whiteboard;
 mod updater;
 
 mod ui_cm_interface;
+#[cfg(feature = "flutter")]
+mod incoming_journal;
 mod ui_interface;
 mod ui_session_interface;
 
