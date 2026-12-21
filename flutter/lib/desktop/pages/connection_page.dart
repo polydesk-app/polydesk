@@ -779,8 +779,6 @@ class _ConnectionPageState extends State<ConnectionPage>
                     selected: _homeConnType.value == t.$1,
                     onTap: () => _homeConnType.value = t.$1,
                   )),
-                    onSelected: (_) => _homeConnType.value = t.$1,
-                  )),
               const SizedBox(width: 8),
               PolyDeskChoice(
                 label: translate('Request approval'),
