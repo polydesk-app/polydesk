@@ -922,5 +922,14 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Start chat", ""),
         ("Open chats", ""),
         ("polydesk_chat_empty", ""),
+        ("Device network", ""),
+        ("Networks", ""),
+        ("this device", ""),
+        ("No open ports found", ""),
+        ("Add tunnel", ""),
+        ("polydesk_scan_running", ""),
+        ("polydesk_scan_failed", ""),
+        ("polydesk_scan_empty", ""),
+        ("polydesk_scan_tunnel_added", ""),
    ].iter().cloned().collect();
 }

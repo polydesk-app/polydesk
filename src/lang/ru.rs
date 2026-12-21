@@ -922,5 +922,14 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Start chat", "Начать чат"),
         ("Open chats", "Открытые чаты"),
         ("polydesk_chat_empty", "Выберите устройство слева или введите ID.\nЧат работает без сеанса экрана; при первом сообщении на той стороне может понадобиться подтверждение."),
+        ("Device network", "Сеть устройства"),
+        ("Networks", "Сети"),
+        ("this device", "это устройство"),
+        ("No open ports found", "Открытых портов не найдено"),
+        ("Add tunnel", "Добавить туннель"),
+        ("polydesk_scan_running", "Устройство проверяет свою сеть… Это занимает до минуты."),
+        ("polydesk_scan_failed", "Не удалось получить список. Нужен ключ оператора и включённые туннели на устройстве."),
+        ("polydesk_scan_empty", "Устройств в сети не найдено."),
+        ("polydesk_scan_tunnel_added", "Туннель добавлен в раздел «Туннели»"),
     ].iter().cloned().collect();
 }

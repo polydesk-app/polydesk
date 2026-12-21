@@ -307,5 +307,9 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("polydesk_labels_hint", "Comma separated, e.g.: office, warehouse"),
         ("polydesk_password_tip", "Enter the password of the remote device."),
         ("polydesk_chat_empty", "Pick a device on the left or enter an ID.\nChat works without a screen session; the first message may need approval on the other side."),
+        ("polydesk_scan_running", "The device is checking its network… This takes up to a minute."),
+        ("polydesk_scan_failed", "Could not get the list. It needs an operator key and tunnels enabled on the device."),
+        ("polydesk_scan_empty", "No devices found in the network."),
+        ("polydesk_scan_tunnel_added", "Tunnel added to Tunnels"),
     ].iter().cloned().collect();
 }

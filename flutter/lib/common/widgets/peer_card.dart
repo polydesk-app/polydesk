@@ -16,6 +16,7 @@ import '../../models/peer_model.dart';
 import '../../models/platform_model.dart';
 import '../../utils/multi_window_manager.dart';
 import '../../desktop/pages/polydesk_chat_page.dart';
+import '../../desktop/widgets/polydesk_network_scan.dart';
 import '../../desktop/widgets/material_mod_popup_menu.dart' as mod_menu;
 import '../../desktop/widgets/popup_menu.dart';
 import 'dart:math' as math;
@@ -1035,6 +1036,18 @@ abstract class BasePeerCard extends StatelessWidget {
   }
 
   @protected
+  MenuEntryBase<String> _networkAction(BuildContext context, String id) {
+    return MenuEntryButton<String>(
+      childBuilder: (TextStyle? style) => Text(
+        translate('Device network'),
+        style: style,
+      ),
+      proc: () => showPolyDeskNetworkScan(context, id),
+      padding: menuPadding,
+      dismissOnClicked: true,
+    );
+  }
+
   MenuEntryBase<String> _tagsAction(String id) {
     return MenuEntryButton<String>(
       childBuilder: (TextStyle? style) => Text(
@@ -1272,6 +1285,7 @@ class RecentPeerCard extends BasePeerCard {
     }
     if (isDesktop) {
       menuItems.add(_tagsAction(peer.id));
+      menuItems.add(_networkAction(context, peer.id));
     }
     if (await bind.mainPeerHasPassword(id: peer.id)) {
       menuItems.add(_unrememberPasswordAction(peer.id));
@@ -1318,6 +1332,7 @@ class FavoritePeerCard extends BasePeerCard {
     }
     if (isDesktop) {
       menuItems.add(_tagsAction(peer.id));
+      menuItems.add(_networkAction(context, peer.id));
     }
     if (await bind.mainPeerHasPassword(id: peer.id)) {
       menuItems.add(_unrememberPasswordAction(peer.id));
