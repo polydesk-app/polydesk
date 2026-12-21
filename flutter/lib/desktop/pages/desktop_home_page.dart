@@ -6,6 +6,7 @@ import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/common/widgets/polydesk_tags.dart';
 import 'package:flutter_hbb/common/widgets/animated_rotation_widget.dart';
 import 'package:flutter_hbb/common/widgets/custom_password.dart';
 import 'package:flutter_hbb/consts.dart';
@@ -13,6 +14,7 @@ import 'package:flutter_hbb/desktop/pages/connection_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
 import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
+import 'package:flutter_hbb/models/peer_tab_model.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
@@ -60,6 +62,17 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   final GlobalKey _childKey = GlobalKey();
 
   final RxInt _section = 0.obs;
+  late final int _settingsIndex = bind.isDisableSettings() ||
+          DesktopSettingPage.tabKeys.isEmpty
+      ? -1
+      : (bind.isOutgoingOnly() ? 3 : 4);
+
+  void _openSettings(SettingsTabKey page) {
+    if (_settingsIndex < 0) return;
+    _section.value = _settingsIndex;
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => DesktopSettingPage.selectPage(page));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -89,16 +102,10 @@ class _DesktopHomePageState extends State<DesktopHomePage>
             const PolyDeskSidebarItem(Icons.alt_route, 'Tunnels'),
             if (!bind.isOutgoingOnly())
               const PolyDeskSidebarItem(Icons.login, 'Incoming sessions'),
+            if (_settingsIndex >= 0)
+              const PolyDeskSidebarItem(Icons.settings_outlined, 'Settings'),
           ],
           aboveSettings: Obx(() => buildHelpCards(stateGlobal.updateUrl.value)),
-          onSettings: bind.isDisableSettings()
-              ? null
-              : () {
-                  if (DesktopSettingPage.tabKeys.isNotEmpty) {
-                    DesktopSettingPage.switch2page(
-                        DesktopSettingPage.tabKeys[0]);
-                  }
-                },
         ),
         Expanded(
           child: Container(
@@ -113,16 +120,100 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                      child: PeerTabPage(),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(children: [
+                            Text(translate('Devices'),
+                                style: const TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w700)),
+                            const Spacer(),
+                            ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                  backgroundColor: MyTheme.accent,
+                                  foregroundColor: Colors.white),
+                              icon: const Icon(Icons.add, size: 18),
+                              label: Text(translate('Add device')),
+                              onPressed: () => _showAddDevice(context),
+                            ),
+                          ]).marginOnly(right: 12, bottom: 12),
+                          const PolyDeskTagFilterBar(),
+                          Expanded(child: PeerTabPage()),
+                        ],
+                      ),
                     ),
                     const PolyDeskTunnelsPage(),
                     if (!bind.isOutgoingOnly()) const PolyDeskIncomingPage(),
+                    if (_settingsIndex >= 0)
+                      DesktopSettingPage(
+                          initialTabkey: DesktopSettingPage.tabKeys[0]),
                   ],
                 )),
           ),
         ),
       ],
     );
+  }
+
+  /// Adds a device by ID (and an optional name) to Favorites.
+  void _showAddDevice(BuildContext context) {
+    final idCtrl = TextEditingController();
+    final nameCtrl = TextEditingController();
+    String? error;
+    gFFI.dialogManager.show((setState, close, context) {
+      submit() async {
+        final id = idCtrl.text.replaceAll(' ', '').trim();
+        if (id.isEmpty) {
+          setState(() => error = translate('Please enter the ID'));
+          return;
+        }
+        final name = nameCtrl.text.trim();
+        // Storing a peer option creates the device's config, so it is
+        // listed even before the first connection.
+        await bind.mainSetPeerOption(
+            id: id, key: 'polydesk-added', value: 'Y');
+        if (name.isNotEmpty) {
+          await bind.mainSetPeerAlias(id: id, alias: name);
+        }
+        final favs = (await bind.mainGetFav()).toList();
+        if (!favs.contains(id)) {
+          favs.add(id);
+          await bind.mainStoreFav(favs: favs);
+        }
+        gFFI.peerTabModel.setCurrentTab(PeerTabIndex.fav.index);
+        bind.mainLoadFavPeers();
+        bind.mainLoadRecentPeers();
+        close();
+      }
+
+      return CustomAlertDialog(
+        title: Text(translate('Add device')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: idCtrl,
+              autofocus: true,
+              decoration: InputDecoration(
+                  labelText: translate('ID'), errorText: error),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: nameCtrl,
+              decoration: InputDecoration(labelText: translate('Name')),
+              onSubmitted: (_) => submit(),
+            ),
+          ],
+        ),
+        actions: [
+          dialogButton('Cancel', onPressed: close, isOutline: true),
+          dialogButton('OK', onPressed: submit),
+        ],
+        onSubmit: submit,
+        onCancel: close,
+      );
+    });
   }
 
   Widget _buildPolyDeskSide(BuildContext context) {
@@ -889,6 +980,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   @override
   void initState() {
     super.initState();
+    polyDeskOpenSettings = _openSettings;
     _updateTimer = periodic_immediate(const Duration(seconds: 1), () async {
       await gFFI.serverModel.fetchID();
       final error = await bind.mainGetError();
@@ -1062,6 +1154,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
 
   @override
   void dispose() {
+    if (polyDeskOpenSettings == _openSettings) polyDeskOpenSettings = null;
     _uniLinksSubscription?.cancel();
     Get.delete<RxBool>(tag: 'stop-service');
     _updateTimer?.cancel();

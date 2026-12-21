@@ -12,7 +12,9 @@ import 'package:flutter_hbb/models/platform_model.dart';
 /// with keys, this computer's key and network access. Changes save at once.
 class PolyDeskSecuritySection extends StatefulWidget {
   final bool enabled;
-  const PolyDeskSecuritySection({Key? key, required this.enabled})
+  final double cardWidth;
+  const PolyDeskSecuritySection(
+      {Key? key, required this.enabled, required this.cardWidth})
       : super(key: key);
 
   @override
@@ -50,8 +52,11 @@ class _PolyDeskSecuritySectionState extends State<PolyDeskSecuritySection> {
 
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 720),
+    return Center(
+      child: Container(
+      width: widget.cardWidth,
+      // Same inset as the settings page cards, so the columns line up.
+      padding: const EdgeInsets.only(left: 15),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -90,33 +95,15 @@ class _PolyDeskSecuritySectionState extends State<PolyDeskSecuritySection> {
             ),
           ]),
           _card(context, "This computer's key", [_thisKey(context)]),
-          _card(context, 'Network access through this computer', [
-            Row(children: [
-              Switch(
-                value: tunnels,
-                onChanged: widget.enabled && !isOptionFixed(kOptionEnableTunnel)
-                    ? (v) async {
-                        setState(() => tunnels = v);
-                        await bind.mainSetOption(
-                            key: kOptionEnableTunnel,
-                            value: bool2option(kOptionEnableTunnel, v));
-                      }
-                    : null,
-              ),
-              const SizedBox(width: 8),
-              Expanded(child: Text(translate('Allow tunnels'))),
-            ]),
-            Text(translate('tunnels_by_key_tip'),
-                style: Theme.of(context).textTheme.bodySmall),
-          ]),
         ],
       ),
+    ),
     );
   }
 
   Widget _card(BuildContext context, String title, List<Widget> children) {
     return Container(
-      margin: const EdgeInsets.only(left: 20, top: 15, right: 20),
+      margin: const EdgeInsets.only(top: 15),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
@@ -343,5 +330,62 @@ class _PolyDeskSecuritySectionState extends State<PolyDeskSecuritySection> {
         onCancel: close,
       );
     });
+  }
+}
+
+/// Settings → Tunnels: access to this computer's network for operator keys.
+class PolyDeskTunnelSettings extends StatefulWidget {
+  final double cardWidth;
+  const PolyDeskTunnelSettings({Key? key, required this.cardWidth})
+      : super(key: key);
+
+  @override
+  State<PolyDeskTunnelSettings> createState() => _PolyDeskTunnelSettingsState();
+}
+
+class _PolyDeskTunnelSettingsState extends State<PolyDeskTunnelSettings> {
+  bool tunnels = option2bool(
+      kOptionEnableTunnel, bind.mainGetOptionSync(key: kOptionEnableTunnel));
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        width: widget.cardWidth - 15,
+        margin: const EdgeInsets.only(top: 15, left: 15),
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardColor,
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: const [BoxShadow(color: Color(0x140F172A), blurRadius: 3)],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(translate('Network access through this computer'),
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 12),
+            Row(children: [
+              Switch(
+                value: tunnels,
+                onChanged: isOptionFixed(kOptionEnableTunnel)
+                    ? null
+                    : (v) async {
+                        setState(() => tunnels = v);
+                        await bind.mainSetOption(
+                            key: kOptionEnableTunnel,
+                            value: bool2option(kOptionEnableTunnel, v));
+                      },
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: Text(translate('Allow tunnels'))),
+            ]),
+            Text(translate('tunnels_by_key_tip'),
+                style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ),
+      ),
+    );
   }
 }

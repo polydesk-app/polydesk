@@ -3959,9 +3959,9 @@ impl LoginConfigHandler {
     }
 
     pub fn get_conn_token(&self) -> Option<String> {
-        if self.password.is_empty() {
-            return None;
-        }
+        // PolyDesk: the token carries the session id even without a password
+        // (approval or operator key sign-in), so other connections of this
+        // session open without a second sign-in.
         serde_json::to_string(&ConnToken {
             password: self.password.clone(),
             password_source: self.password_source.clone(),
