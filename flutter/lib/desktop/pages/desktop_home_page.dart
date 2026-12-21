@@ -85,6 +85,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
             PolyDeskSidebarItem(Icons.home_outlined, 'Home'),
             PolyDeskSidebarItem(Icons.devices_outlined, 'Devices'),
           ],
+          aboveSettings: Obx(() => buildHelpCards(stateGlobal.updateUrl.value)),
           onSettings: bind.isDisableSettings()
               ? null
               : () {
@@ -129,7 +130,6 @@ class _DesktopHomePageState extends State<DesktopHomePage>
             Consumer<ServerModel>(
                 builder: (context, model, child) =>
                     _buildThisComputerCard(context, model)),
-          Obx(() => buildHelpCards(stateGlobal.updateUrl.value)),
         ],
       ),
     );
