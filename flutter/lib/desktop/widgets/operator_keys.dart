@@ -14,6 +14,14 @@ const _kModeLabels = [
   'Key only',
   'Key and password'
 ];
+// Per-operator permissions: entry field and label. Missing fields mean allowed.
+const _kPerms = [
+  ['control', 'Keyboard and mouse'],
+  ['clipboard', 'Clipboard'],
+  ['file', 'File transfer'],
+  ['tunnel', 'Tunnels'],
+  ['terminal', 'Terminal'],
+];
 
 /// Same grouping as the Rust side, so both computers show the same text.
 String operatorKeyFingerprint(String pk) {
@@ -109,13 +117,16 @@ void changeOperatorKeys({Function()? callback}) async {
   var mode = await bind.mainGetOption(key: kOptionOperatorAuthMode);
   if (!_kModes.contains(mode)) mode = '';
   final operators = _loadOperators();
+  var tunnelKeyOnly =
+      await bind.mainGetOption(key: kOptionTunnelKeyOnly) == 'Y';
   final codeController = TextEditingController();
   final nameController = TextEditingController();
   final expiresController = TextEditingController();
   var msg = '';
   final dateRe = RegExp(r'^\d{4}-\d{2}-\d{2}$');
   final isOptFixed = isOptionFixed(kOptionOperatorKeys) ||
-      isOptionFixed(kOptionOperatorAuthMode);
+      isOptionFixed(kOptionOperatorAuthMode) ||
+      isOptionFixed(kOptionTunnelKeyOnly);
 
   gFFI.dialogManager.show((setState, close, context) {
     addOperator() {
@@ -153,23 +164,34 @@ void changeOperatorKeys({Function()? callback}) async {
           children: [
             Text(translate('operator_keys_tip')),
             const SizedBox(height: 12.0),
+            Text(translate('Login method')),
+            // Inline choices: a popup list opens behind this overlay dialog.
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: List.generate(
+                  _kModes.length,
+                  (i) => ChoiceChip(
+                        label: Text(translate(_kModeLabels[i])),
+                        selected: mode == _kModes[i],
+                        onSelected: isOptFixed
+                            ? null
+                            : (_) => setState(() => mode = _kModes[i]),
+                      )),
+            ),
             Row(children: [
-              Text('${translate('Login method')}: '),
-              DropdownButton<String>(
-                value: mode,
-                items: List.generate(
-                    _kModes.length,
-                    (i) => DropdownMenuItem(
-                        value: _kModes[i],
-                        child: Text(translate(_kModeLabels[i])))),
-                onChanged: isOptFixed
-                    ? null
-                    : (v) => setState(() => mode = v ?? ''),
-              ),
+              Checkbox(
+                  value: tunnelKeyOnly,
+                  onChanged: isOptFixed
+                      ? null
+                      : (v) => setState(() => tunnelKeyOnly = v ?? false)),
+              Expanded(child: Text(translate('tunnel_key_only_tip'))),
             ]),
             const SizedBox(height: 8.0),
             if (operators.isEmpty) Text(translate('No operators yet')),
-            ...operators.map((e) => Row(children: [
+            ...operators.map((e) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [Row(children: [
                   Checkbox(
                       value: e['enabled'] != false,
                       onChanged: isOptFixed
@@ -186,6 +208,23 @@ void changeOperatorKeys({Function()? callback}) async {
                     onPressed: isOptFixed
                         ? null
                         : () => setState(() => operators.remove(e)),
+                  ),
+                ]),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 40, bottom: 4),
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: _kPerms
+                          .map((p) => FilterChip(
+                                label: Text(translate(p[1])),
+                                selected: e[p[0]] != false,
+                                onSelected: isOptFixed
+                                    ? null
+                                    : (v) => setState(() => e[p[0]] = v),
+                              ))
+                          .toList(),
+                    ),
                   ),
                 ])),
             if (!isOptFixed) ...[
@@ -231,6 +270,8 @@ void changeOperatorKeys({Function()? callback}) async {
                 key: kOptionOperatorKeys,
                 value: operators.isEmpty ? '' : jsonEncode(operators));
             await bind.mainSetOption(key: kOptionOperatorAuthMode, value: mode);
+            await bind.mainSetOption(
+                key: kOptionTunnelKeyOnly, value: tunnelKeyOnly ? 'Y' : '');
             callback?.call();
             close();
           }),

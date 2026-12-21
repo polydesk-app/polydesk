@@ -36,6 +36,17 @@ pub struct OperatorEntry {
     pub expires: String,
     #[serde(default = "default_true")]
     pub enabled: bool,
+    // What this operator may do; missing fields mean allowed.
+    #[serde(default = "default_true")]
+    pub control: bool,
+    #[serde(default = "default_true")]
+    pub clipboard: bool,
+    #[serde(default = "default_true")]
+    pub file: bool,
+    #[serde(default = "default_true")]
+    pub tunnel: bool,
+    #[serde(default = "default_true")]
+    pub terminal: bool,
 }
 
 fn default_true() -> bool {
@@ -44,6 +55,12 @@ fn default_true() -> bool {
 
 pub fn auth_mode() -> AuthMode {
     parse_mode(&Config::get_option(keys::OPTION_OPERATOR_AUTH_MODE))
+}
+
+/// Tunnels only for operators who logged in with a key, without checking the
+/// allowed-targets list; password logins get no tunnels.
+pub fn tunnels_key_only() -> bool {
+    Config::get_option(keys::OPTION_TUNNEL_KEY_ONLY) == "Y"
 }
 
 fn parse_mode(v: &str) -> AuthMode {
@@ -198,8 +215,8 @@ fn today() -> String {
     chrono::Local::now().format("%Y-%m-%d").to_string()
 }
 
-/// Name of the listed operator whose key signed this login, if any.
-pub fn verify_login(auth: &OperatorAuth, hash: &Hash, username: &str) -> Option<String> {
+/// The listed operator whose key signed this login, if any.
+pub fn verify_login(auth: &OperatorAuth, hash: &Hash, username: &str) -> Option<OperatorEntry> {
     verify_with(&operators(), &today(), auth, hash, username)
 }
 
@@ -209,7 +226,7 @@ fn verify_with(
     auth: &OperatorAuth,
     hash: &Hash,
     username: &str,
-) -> Option<String> {
+) -> Option<OperatorEntry> {
     let pk = sign::PublicKey::from_slice(&auth.public_key)?;
     let sig = sign::Signature::from_bytes(&auth.signature).ok()?;
     let entry = list.iter().find(|e| {
@@ -218,7 +235,7 @@ fn verify_with(
             && URL_SAFE_NO_PAD.decode(e.pk.trim()).ok().as_deref() == Some(&pk.0[..])
     })?;
     if sign::verify_detached(&sig, &login_message(hash, username), &pk) {
-        Some(entry.name.clone())
+        Some(entry.clone())
     } else {
         None
     }
@@ -334,6 +351,11 @@ mod tests {
             pk: URL_SAFE_NO_PAD.encode(pk.0),
             expires: expires.to_owned(),
             enabled,
+            control: true,
+            clipboard: true,
+            file: true,
+            tunnel: true,
+            terminal: true,
         }
     }
 
@@ -343,7 +365,7 @@ mod tests {
         let auth = signed(&sk, &pk, &hash(), "123456789");
         let list = [entry(&pk, "", true)];
         assert_eq!(
-            verify_with(&list, "2026-12-20", &auth, &hash(), "123456789"),
+            verify_with(&list, "2026-12-20", &auth, &hash(), "123456789").map(|e| e.name),
             Some("op".to_owned())
         );
     }
@@ -377,5 +399,14 @@ mod tests {
         assert_eq!(parse_mode("either"), AuthMode::KeyOrPassword);
         assert_eq!(parse_mode("key"), AuthMode::KeyOnly);
         assert_eq!(parse_mode("both"), AuthMode::KeyAndPassword);
+    }
+
+    #[test]
+    fn old_operator_lists_allow_everything() {
+        let list: Vec<OperatorEntry> =
+            serde_json::from_str(r#"[{"name":"op","pk":"x"},{"name":"b","pk":"y","file":false}]"#)
+                .unwrap();
+        assert!(list[0].enabled && list[0].control && list[0].file && list[0].tunnel);
+        assert!(!list[1].file && list[1].clipboard && list[1].terminal);
     }
 }

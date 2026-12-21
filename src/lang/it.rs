@@ -859,5 +859,12 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("No operators yet", ""),
         ("Operator key not accepted", ""),
         ("Failed to create the operator key", ""),
+        ("Keyboard and mouse", ""),
+        ("Clipboard", ""),
+        ("File transfer", ""),
+        ("Tunnels", ""),
+        ("tunnel_key_only_tip", ""),
+        ("Tunnels require an operator key", ""),
+        ("Not allowed for this operator key", ""),
    ].iter().cloned().collect();
 }
