@@ -1164,6 +1164,21 @@ pub fn main_get_operator_request_code() -> String {
     })
 }
 
+/// Saves a TCP tunnel rule for a device; its next tunnel session starts it.
+pub fn main_add_peer_port_forward(
+    id: String,
+    local_port: i32,
+    remote_host: String,
+    remote_port: i32,
+) {
+    let mut config = PeerConfig::load(&id);
+    config.port_forwards.retain(|pf| pf.0 != local_port);
+    config
+        .port_forwards
+        .push((local_port, remote_host, remote_port));
+    config.store(&id);
+}
+
 pub fn main_uri_prefix_sync() -> SyncReturn<String> {
     SyncReturn(crate::get_uri_prefix())
 }

@@ -25,6 +25,7 @@ import 'package:window_manager/window_manager.dart';
 import 'package:window_size/window_size.dart' as window_size;
 import '../widgets/button.dart';
 import '../widgets/polydesk_sidebar.dart';
+import 'polydesk_tunnels_page.dart';
 import '../../common/widgets/peer_tab_page.dart';
 
 class DesktopHomePage extends StatefulWidget {
@@ -84,6 +85,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           items: const [
             PolyDeskSidebarItem(Icons.home_outlined, 'Home'),
             PolyDeskSidebarItem(Icons.devices_outlined, 'Devices'),
+            PolyDeskSidebarItem(Icons.alt_route, 'Tunnels'),
           ],
           aboveSettings: Obx(() => buildHelpCards(stateGlobal.updateUrl.value)),
           onSettings: bind.isDisableSettings()
@@ -110,6 +112,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                       child: PeerTabPage(),
                     ),
+                    const PolyDeskTunnelsPage(),
                   ],
                 )),
           ),
@@ -209,22 +212,6 @@ class _DesktopHomePageState extends State<DesktopHomePage>
               iconButton(Icons.edit_outlined, 'Change Password',
                   () => DesktopSettingPage.switch2page(SettingsTabKey.safety)),
           ]),
-          const SizedBox(height: 14),
-          Obx(() {
-            final (color, text) = polyDeskServiceStatus();
-            return Row(children: [
-              Container(
-                  width: 8,
-                  height: 8,
-                  decoration:
-                      BoxDecoration(color: color, shape: BoxShape.circle)),
-              const SizedBox(width: 8),
-              Expanded(
-                  child: Text(text,
-                      style: const TextStyle(
-                          fontSize: 13, color: Color(0xFFA7F3D0)))),
-            ]);
-          }),
         ],
       ),
     );

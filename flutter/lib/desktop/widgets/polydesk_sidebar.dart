@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
-import 'package:flutter_hbb/models/state_model.dart';
 import 'package:get/get.dart';
 
 // PolyDesk main window colors (design variant A).
@@ -14,18 +13,6 @@ const kPdNavActive = Color(0xFF134E4A);
 const kPdNavText = Color(0xFFCBD5E1);
 const kPdWhite = Color(0xFFF8FAFC);
 const kPdMuted = Color(0xFF94A3B8);
-
-/// Status dot color and text for the rendezvous service state.
-(Color, String) polyDeskServiceStatus() {
-  switch (stateGlobal.svcStatus.value) {
-    case SvcStatus.ready:
-      return (const Color(0xFF34D399), translate('Ready'));
-    case SvcStatus.connecting:
-      return (const Color(0xFFFBBF24), translate('connecting_status'));
-    case SvcStatus.notReady:
-      return (const Color(0xFFF87171), translate('not_ready_status'));
-  }
-}
 
 class PolyDeskSidebarItem {
   final IconData icon;
@@ -126,40 +113,21 @@ class PolyDeskSidebar extends StatelessWidget {
 
   Widget _statusBox() {
     final fp = bind.mainGetOperatorKeyFingerprint();
-    final shortFp = fp.isEmpty ? '' : '${fp.split('-').take(2).join('-')}-…';
-    const style = TextStyle(fontSize: 12, color: kPdNavText, height: 1.6);
+    if (fp.isEmpty) return const SizedBox.shrink();
+    final shortFp = '${fp.split('-').take(2).join('-')}-…';
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
           color: kPdNavy2, borderRadius: BorderRadius.circular(10)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Obx(() {
-            final (color, text) = polyDeskServiceStatus();
-            return Row(children: [
-              Container(
-                  width: 8,
-                  height: 8,
-                  decoration:
-                      BoxDecoration(color: color, shape: BoxShape.circle)),
-              const SizedBox(width: 8),
-              Expanded(
-                  child: Text(text,
-                      style: style, overflow: TextOverflow.ellipsis)),
-            ]);
-          }),
-          if (shortFp.isNotEmpty)
-            Row(children: [
-              const Icon(Icons.key_outlined, size: 14, color: kPdTealLight),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text('${translate('Operator key')}: $shortFp',
-                    style: style, overflow: TextOverflow.ellipsis),
-              ),
-            ]),
-        ],
-      ),
+      child: Row(children: [
+        const Icon(Icons.key_outlined, size: 14, color: kPdTealLight),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text('${translate('Operator key')}: $shortFp',
+              style: const TextStyle(fontSize: 12, color: kPdNavText),
+              overflow: TextOverflow.ellipsis),
+        ),
+      ]),
     );
   }
 }

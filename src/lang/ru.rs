@@ -873,5 +873,14 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("This computer", "Этот компьютер"),
         ("All devices", "Все устройства"),
         ("Copy", "Скопировать"),
+        ("Camera", "Камера"),
+        ("tunnels_page_tip", "Сохранённые TCP-туннели к компьютерам в сети устройства"),
+        ("New tunnel", "Новый туннель"),
+        ("Device (ID or address)", "Устройство (ID или адрес)"),
+        ("Computer in the device network", "Компьютер в сети устройства"),
+        ("Custom port", "Свой порт"),
+        ("Open the client after start", "Открыть клиент после запуска"),
+        ("Save and start", "Сохранить и запустить"),
+        ("No saved tunnels yet", "Сохранённых туннелей пока нет"),
     ].iter().cloned().collect();
 }
