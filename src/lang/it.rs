@@ -908,5 +908,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Please enter the ID", ""),
         ("Network and server", ""),
         ("Screen and sound", ""),
+        ("Open session", ""),
    ].iter().cloned().collect();
 }

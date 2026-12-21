@@ -408,6 +408,8 @@ pub struct Connection<'a> {
     tunnel_needs_key: bool,
     // Name of the operator whose key was accepted for this login.
     operator_name: Option<String>,
+    /// Signed in over an already authorized session of the same peer.
+    session_reuse: bool,
     keyboard: bool,
     clipboard: bool,
     audio: bool,
@@ -664,6 +666,7 @@ impl Connection<'_> {
             privacy_preparation: None,
             tunnel_needs_key: false,
             operator_name: None,
+            session_reuse: false,
             control_permissions,
             last_test_delay: None,
             network_delay: 0,
@@ -2546,6 +2549,7 @@ impl Connection<'_> {
             privacy_mode: self.privacy_mode,
             from_switch: self.from_switch,
             login: match &self.operator_name {
+                _ if self.session_reuse => "session".to_owned(),
                 Some(n) => format!("key:{}", n),
                 None if authorized => "password".to_owned(),
                 None => "approval".to_owned(),
@@ -2920,6 +2924,22 @@ impl Connection<'_> {
             }
         }
         false
+    }
+
+    /// Whether another authorized connection with this peer's session key is open
+    /// right now. The session id is a random u64 the peer got from its own
+    /// authorized connection, so only that peer can present it.
+    fn has_authorized_session_conn(&self) -> bool {
+        if self.lr.session_id == 0 {
+            return false;
+        }
+        let key = self.session_key();
+        let id = self.inner.id();
+        AUTHED_CONNS
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|c| c.conn_id != id && c.session_key == key)
     }
 
     fn is_recent_session(&mut self, tfa: bool) -> bool {
@@ -3311,6 +3331,19 @@ impl Connection<'_> {
                 .await
             {
                 return keep_alive;
+            }
+
+            // PolyDesk: files, camera, terminal etc. opened from a session that is
+            // already authorized (by password, approval or key) need no second sign-in.
+            // Tunnels still need an operator key: check_operator_auth refused them above.
+            if self.has_authorized_session_conn() {
+                log::info!("Sign-in over the authorized session of {}", lr.my_id);
+                self.session_reuse = true;
+                if !self.send_logon_response_and_keep_alive().await {
+                    return false;
+                }
+                self.try_start_cm(lr.my_id.clone(), lr.my_name.clone(), self.authorized);
+                return true;
             }
 
             if (password::approve_mode() == ApproveMode::Click && !allow_logon_screen_password)
