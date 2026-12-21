@@ -2820,7 +2820,13 @@ Widget _Card(
       Flexible(
         child: SizedBox(
           width: _kCardFixedWidth,
+          // PolyDesk (No. 42): the same card look as the Security section.
           child: Card(
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: const BorderSide(color: Color(0x140F172A)),
+            ),
             child: Column(
               children: [
                 Row(
@@ -2830,7 +2836,8 @@ Widget _Card(
                       translate(title),
                       textAlign: TextAlign.start,
                       style: const TextStyle(
-                        fontSize: _kTitleFontSize,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
                       ),
                     )),
                     ...?title_suffix

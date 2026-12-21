@@ -914,5 +914,10 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("All", "Все"),
         ("Other panel", "Другая панель"),
         ("Mark", "Отметить"),
+        ("Allow", "Разрешить"),
+        ("Connect to device", "Подключение к устройству"),
+        ("Sign in", "Войти"),
+        ("polydesk_password_tip", "Введите пароль удалённого устройства."),
+        ("Old version", "Старая версия"),
     ].iter().cloned().collect();
 }

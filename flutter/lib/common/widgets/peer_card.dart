@@ -47,6 +47,24 @@ class _PeerCard extends StatefulWidget {
 }
 
 /// State for the connection page.
+/// PolyDesk (No. 42): this program's version, to mark devices with an older one.
+final _ownVersion = ''.obs;
+bool _ownVersionAsked = false;
+
+bool _isOldPeerVersion(String peerVersion) {
+  if (!_ownVersionAsked) {
+    _ownVersionAsked = true;
+    bind.mainGetVersion().then((v) => _ownVersion.value = v);
+  }
+  final own = _ownVersion.value;
+  if (peerVersion.isEmpty || own.isEmpty) return false;
+  try {
+    return versionCmp(peerVersion, own) < 0;
+  } catch (_) {
+    return false;
+  }
+}
+
 class _PeerCardState extends State<_PeerCard>
     with AutomaticKeepAliveClientMixin {
   var _menuPos = RelativeRect.fill;
@@ -338,9 +356,26 @@ class _PeerCardState extends State<_PeerCard>
                 ),
                 checkBoxOrActionMoreLandscape(peer, isTile: false),
               ]),
-              Text(sub,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall),
+              Row(children: [
+                Flexible(
+                  child: Text(sub,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall),
+                ),
+                if (_isOldPeerVersion(peer.version))
+                  Container(
+                    margin: const EdgeInsets.only(left: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                    decoration: BoxDecoration(
+                      color: const Color(0x1FD97706),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(translate('Old version'),
+                        style: const TextStyle(
+                            fontSize: 11, color: Color(0xFFB45309))),
+                  ),
+              ]),
               const Spacer(),
               // Shrinks a little on narrow cards rather than overflowing.
               FittedBox(
