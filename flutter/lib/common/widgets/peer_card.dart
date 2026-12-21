@@ -287,8 +287,11 @@ class _PeerCardState extends State<_PeerCard>
     final name = peer.alias.isNotEmpty
         ? peer.alias
         : (peer.hostname.isNotEmpty ? peer.hostname : formatID(peer.id));
-    final sub = [formatID(peer.id), if (peer.platform.isNotEmpty) peer.platform]
-        .join(' · ');
+    final sub = [
+      formatID(peer.id),
+      if (peer.platform.isNotEmpty) peer.platform,
+      if (peer.version.isNotEmpty) 'v${peer.version}',
+    ].join(' · ');
     Widget button(String label, VoidCallback onPressed,
             {bool primary = false}) =>
         Padding(
