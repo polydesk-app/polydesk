@@ -3111,10 +3111,12 @@ impl Connection<'_> {
             Some(login_request::Union::Terminal(t)) => {
                 let Terminal {
                     service_id,
+                    polydesk_admin,
                     special_fields: _,
                 } = t;
                 push(b"terminal");
                 push(service_id.as_bytes());
+                push(&[*polydesk_admin as u8]);
             }
             Some(login_request::Union::PortForward(pf)) => {
                 let PortForward {
