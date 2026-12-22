@@ -8,7 +8,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/widgets/audio_input.dart';
 import 'package:flutter_hbb/common/widgets/setting_widgets.dart';
-import 'package:flutter_hbb/desktop/widgets/operator_keys.dart';
 import 'package:flutter_hbb/desktop/widgets/polydesk_security.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_home_page.dart';
@@ -259,9 +258,7 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
           children.add(const _Display());
           break;
         case SettingsTabKey.tunnels:
-          children.add(SingleChildScrollView(
-              child: PolyDeskTunnelSettings(cardWidth: _kCardFixedWidth)
-                  .marginOnly(bottom: _kListViewBottomMargin)));
+          children.add(const _Tunnels());
           break;
         case SettingsTabKey.account:
           children.add(const _Account());
@@ -1079,6 +1076,34 @@ enum _AccessMode {
   view,
 }
 
+/// Settings → Tunnels, locked like the Security section.
+class _Tunnels extends StatefulWidget {
+  const _Tunnels({Key? key}) : super(key: key);
+
+  @override
+  State<_Tunnels> createState() => _TunnelsState();
+}
+
+class _TunnelsState extends State<_Tunnels> {
+  bool locked = bind.mainIsInstalled();
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      child: Column(children: [
+        _lock(locked, 'Unlock Security Settings', () {
+          setState(() => locked = false);
+        }),
+        preventMouseKeyBuilder(
+          block: locked,
+          child: PolyDeskTunnelSettings(
+              enabled: !locked, cardWidth: _kCardFixedWidth),
+        ),
+      ]).marginOnly(bottom: _kListViewBottomMargin),
+    );
+  }
+}
+
 class _Safety extends StatefulWidget {
   const _Safety({Key? key}) : super(key: key);
 
@@ -1728,47 +1753,6 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
               onChanged(!hasIdWhitelist.value);
             }
           : null,
-    ).marginOnly(left: _kCheckBoxLeftMargin);
-  }
-
-  Widget operatorKeys() {
-    bool enabled = !locked;
-    RxBool on = operatorAuthEnabled().obs;
-    update() async {
-      on.value = operatorAuthEnabled();
-    }
-
-    onChanged(bool? checked) async {
-      changeOperatorKeys(callback: update);
-    }
-
-    return GestureDetector(
-      child: Tooltip(
-        message: translate('operator_keys_tip'),
-        child: Obx(() => Row(
-              children: [
-                Checkbox(value: on.value, onChanged: enabled ? onChanged : null)
-                    .marginOnly(right: 5),
-                Expanded(
-                    child: Text(
-                  translate('Operator keys'),
-                  style: TextStyle(color: disabledTextColor(context, enabled)),
-                ))
-              ],
-            )),
-      ),
-      onTap: enabled ? () => onChanged(!on.value) : null,
-    ).marginOnly(left: _kCheckBoxLeftMargin);
-  }
-
-  Widget operatorKey() {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: TextButton.icon(
-        icon: const Icon(Icons.vpn_key_outlined, size: 18),
-        label: Text(translate('Operator key')),
-        onPressed: showOperatorKeyDialog,
-      ),
     ).marginOnly(left: _kCheckBoxLeftMargin);
   }
 

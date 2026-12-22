@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../common.dart';
+import '../../models/platform_model.dart';
 import '../pages/polydesk_tunnels_page.dart';
 
 /// PolyDesk (No. 10): asks a device which hosts and open ports it sees in its
@@ -22,7 +23,10 @@ Future<void> showPolyDeskNetworkScan(BuildContext context, String id) async {
   Future<void> stop() async {
     final t = tunnel;
     tunnel = null;
-    if (t != null) await stopPolyDeskTunnel(t);
+    if (t == null) return;
+    await stopPolyDeskTunnel(t);
+    // The rule may outlive a tunnel window that never opened.
+    await bind.mainRemovePeerPortForward(id: t.id, localPort: t.localPort);
   }
 
   () async {

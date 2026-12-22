@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:provider/provider.dart';
 
 import '../../common.dart';
 import '../../common/formatter/id_formatter.dart';
@@ -211,12 +210,7 @@ class _PolyDeskChatPageState extends State<PolyDeskChatPage> {
                   const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
         ),
         const Divider(height: 1),
-        Expanded(
-          child: ChangeNotifierProvider.value(
-            value: ffi.chatModel,
-            child: ChatPage(chatModel: ffi.chatModel),
-          ),
-        ),
+        Expanded(child: ChatPage(chatModel: ffi.chatModel)),
       ],
     );
   }

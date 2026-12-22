@@ -25,7 +25,6 @@ class PolyDeskSecuritySection extends StatefulWidget {
 class _PolyDeskSecuritySectionState extends State<PolyDeskSecuritySection> {
   late String mode;
   late List<Map<String, dynamic>> operators;
-  late bool tunnels;
 
   @override
   void initState() {
@@ -37,8 +36,6 @@ class _PolyDeskSecuritySectionState extends State<PolyDeskSecuritySection> {
     mode = bind.mainGetOptionSync(key: kOptionOperatorAuthMode);
     if (!kOperatorAuthModes.contains(mode)) mode = '';
     operators = loadOperatorList();
-    tunnels =
-        option2bool(kOptionEnableTunnel, bind.mainGetOptionSync(key: kOptionEnableTunnel));
   }
 
   bool get _keysEditable =>
@@ -335,8 +332,10 @@ class _PolyDeskSecuritySectionState extends State<PolyDeskSecuritySection> {
 
 /// Settings → Tunnels: access to this computer's network for operator keys.
 class PolyDeskTunnelSettings extends StatefulWidget {
+  final bool enabled;
   final double cardWidth;
-  const PolyDeskTunnelSettings({Key? key, required this.cardWidth})
+  const PolyDeskTunnelSettings(
+      {Key? key, required this.enabled, required this.cardWidth})
       : super(key: key);
 
   @override
@@ -369,7 +368,7 @@ class _PolyDeskTunnelSettingsState extends State<PolyDeskTunnelSettings> {
             Row(children: [
               Switch(
                 value: tunnels,
-                onChanged: isOptionFixed(kOptionEnableTunnel)
+                onChanged: !widget.enabled || isOptionFixed(kOptionEnableTunnel)
                     ? null
                     : (v) async {
                         setState(() => tunnels = v);

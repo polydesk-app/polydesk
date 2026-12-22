@@ -1164,6 +1164,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   @override
   void dispose() {
     if (polyDeskOpenSettings == _openSettings) polyDeskOpenSettings = null;
+    polyDeskShowChat = null;
     _uniLinksSubscription?.cancel();
     Get.delete<RxBool>(tag: 'stop-service');
     _updateTimer?.cancel();

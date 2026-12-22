@@ -14,7 +14,6 @@ import '../../common/widgets/remote_input.dart';
 import '../../common.dart';
 import '../../common/widgets/dialog.dart';
 import '../../common/widgets/toolbar.dart';
-import '../../models/chat_model.dart';
 import '../../models/model.dart';
 import '../../models/input_model.dart';
 import '../../models/platform_model.dart';
@@ -236,26 +235,11 @@ class _RemotePageState extends State<RemotePage>
     _waylandKeyboardModeWorker = ever(_ffi.ffiModel.pi.isSet, (bool isSet) {
       if (isSet) {
         unawaited(_normalizeWaylandKeyboardModeIfNeeded());
-        _polyDeskOpenChatIfAsked();
       }
     });
     if (_ffi.ffiModel.pi.isSet.value) {
       unawaited(_normalizeWaylandKeyboardModeIfNeeded());
     }
-  }
-
-  /// PolyDesk: "Chat" on a device card opens the session with the chat shown.
-  void _polyDeskOpenChatIfAsked() {
-    if (bind.mainGetLocalOption(key: kPolyDeskOpenChatFor) != widget.id) {
-      return;
-    }
-    bind.mainSetLocalOption(key: kPolyDeskOpenChatFor, value: '');
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _ffi.chatModel
-          .changeCurrentKey(MessageKey(_ffi.id, ChatModel.clientModeID));
-      _ffi.chatModel.showChatWindowOverlay();
-    });
   }
 
   Future<void> _normalizeWaylandKeyboardModeIfNeeded() async {

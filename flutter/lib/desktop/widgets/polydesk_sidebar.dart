@@ -65,15 +65,13 @@ class PolyDeskSidebarItem {
 class PolyDeskSidebar extends StatelessWidget {
   final RxInt selected;
   final List<PolyDeskSidebarItem> items;
-  final VoidCallback? onSettings;
-  // Install and update cards, shown above Settings.
+  // Install and update cards, shown at the bottom.
   final Widget? aboveSettings;
 
   const PolyDeskSidebar(
       {Key? key,
       required this.selected,
       required this.items,
-      this.onSettings,
       this.aboveSettings})
       : super(key: key);
 
@@ -112,9 +110,6 @@ class PolyDeskSidebar extends StatelessWidget {
               )),
             ),
           ),
-          if (onSettings != null)
-            _tile(Icons.settings_outlined, translate('Settings'), false,
-                onSettings!),
           const SizedBox(height: 10),
           _statusBox(),
         ],

@@ -912,6 +912,11 @@ class RustdeskImpl {
     return Future.value();
   }
 
+  Future<void> mainRemovePeerPortForward(
+      {required String id, required int localPort, dynamic hint}) {
+    return Future.value();
+  }
+
   String mainUriPrefixSync({dynamic hint}) {
     throw UnimplementedError("mainUriPrefixSync");
   }

@@ -48,7 +48,6 @@ class _PeerCard extends StatefulWidget {
   _PeerCardState createState() => _PeerCardState();
 }
 
-/// State for the connection page.
 /// PolyDesk (No. 42): this program's version, to mark devices with an older one.
 final _ownVersion = ''.obs;
 bool _ownVersionAsked = false;
@@ -67,6 +66,7 @@ bool _isOldPeerVersion(String peerVersion) {
   }
 }
 
+/// State for the connection page.
 class _PeerCardState extends State<_PeerCard>
     with AutomaticKeepAliveClientMixin {
   var _menuPos = RelativeRect.fill;
@@ -412,13 +412,7 @@ class _PeerCardState extends State<_PeerCard>
                           return;
                         }
                         // No session: chat without one (No. 22).
-                        if (polyDeskShowChat != null) {
-                          polyDeskShowChat!(peer.id);
-                          return;
-                        }
-                        await bind.mainSetLocalOption(
-                            key: kPolyDeskOpenChatFor, value: peer.id);
-                        widget.connect(context, peer.id);
+                        polyDeskShowChat?.call(peer.id);
                       },
                     ),
                   ),

@@ -1021,80 +1021,80 @@ class _FileManagerViewState extends State<FileManagerView> {
 
   /// Create Folder dialog (toolbar button and F7).
   void _showCreateFolder() {
-        final name = TextEditingController();
-        String? errorText;
-        _ffi.dialogManager.show((setState, close, context) {
-          name.addListener(() {
-            if (errorText != null) {
-              setState(() {
-                errorText = null;
-              });
-            }
+    final name = TextEditingController();
+    String? errorText;
+    _ffi.dialogManager.show((setState, close, context) {
+      name.addListener(() {
+        if (errorText != null) {
+          setState(() {
+            errorText = null;
           });
-          submit() {
-            if (name.value.text.isNotEmpty) {
-              if (!PathUtil.validName(name.value.text,
-                  controller.options.value.isWindows)) {
-                setState(() {
-                  errorText = translate("Invalid folder name");
-                });
-                return;
-              }
-              controller.createDir(PathUtil.join(
-                controller.directory.value.path,
-                name.value.text,
-                controller.options.value.isWindows,
-              ));
-              close();
-            }
+        }
+      });
+      submit() {
+        if (name.value.text.isNotEmpty) {
+          if (!PathUtil.validName(name.value.text,
+              controller.options.value.isWindows)) {
+            setState(() {
+              errorText = translate("Invalid folder name");
+            });
+            return;
           }
+          controller.createDir(PathUtil.join(
+            controller.directory.value.path,
+            name.value.text,
+            controller.options.value.isWindows,
+          ));
+          close();
+        }
+      }
 
-          cancel() => close(false);
-          return CustomAlertDialog(
-            title: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                SvgPicture.asset("assets/folder_new.svg",
-                    colorFilter: svgColor(MyTheme.accent)),
-                Text(
-                  translate("Create Folder"),
-                ).paddingOnly(
-                  left: 10,
+      cancel() => close(false);
+      return CustomAlertDialog(
+        title: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SvgPicture.asset("assets/folder_new.svg",
+                colorFilter: svgColor(MyTheme.accent)),
+            Text(
+              translate("Create Folder"),
+            ).paddingOnly(
+              left: 10,
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextFormField(
+              decoration: InputDecoration(
+                labelText: translate(
+                  "Please enter the folder name",
                 ),
-              ],
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  decoration: InputDecoration(
-                    labelText: translate(
-                      "Please enter the folder name",
-                    ),
-                    errorText: errorText,
-                  ),
-                  controller: name,
-                  autofocus: true,
-                ).workaroundFreezeLinuxMint(),
-              ],
-            ),
-            actions: [
-              dialogButton(
-                "Cancel",
-                icon: Icon(Icons.close_rounded),
-                onPressed: cancel,
-                isOutline: true,
+                errorText: errorText,
               ),
-              dialogButton(
-                "Ok",
-                icon: Icon(Icons.done_rounded),
-                onPressed: submit,
-              ),
-            ],
-            onSubmit: submit,
-            onCancel: cancel,
-          );
-        });
+              controller: name,
+              autofocus: true,
+            ).workaroundFreezeLinuxMint(),
+          ],
+        ),
+        actions: [
+          dialogButton(
+            "Cancel",
+            icon: Icon(Icons.close_rounded),
+            onPressed: cancel,
+            isOutline: true,
+          ),
+          dialogButton(
+            "Ok",
+            icon: Icon(Icons.done_rounded),
+            onPressed: submit,
+          ),
+        ],
+        onSubmit: submit,
+        onCancel: cancel,
+      );
+    });
   }
 
   // PolyDesk (No. 41): Total Commander style actions, shared by the keys and

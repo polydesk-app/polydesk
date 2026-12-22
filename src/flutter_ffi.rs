@@ -1205,6 +1205,16 @@ pub fn main_add_peer_port_forward(
     config.store(&id);
 }
 
+/// Removes a device's saved TCP tunnel rule.
+pub fn main_remove_peer_port_forward(id: String, local_port: i32) {
+    let mut config = PeerConfig::load(&id);
+    let len = config.port_forwards.len();
+    config.port_forwards.retain(|pf| pf.0 != local_port);
+    if config.port_forwards.len() != len {
+        config.store(&id);
+    }
+}
+
 pub fn main_uri_prefix_sync() -> SyncReturn<String> {
     SyncReturn(crate::get_uri_prefix())
 }
