@@ -931,5 +931,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("polydesk_scan_failed", "Не удалось получить список. Нужен ключ оператора и включённые туннели на устройстве."),
         ("polydesk_scan_empty", "Устройств в сети не найдено."),
         ("polydesk_scan_tunnel_added", "Туннель добавлен в раздел «Туннели»"),
+        ("Terminal (admin)", "Терминал (админ)"),
+        ("The user of this computer is not an administrator.", "Пользователь этого компьютера не администратор."),
     ].iter().cloned().collect();
 }

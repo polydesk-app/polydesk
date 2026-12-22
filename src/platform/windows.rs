@@ -2926,6 +2926,79 @@ pub fn get_logon_user_token(user: &str, pwd: &str) -> ResultType<HANDLE> {
 // If the provided token is an impersonation token, it duplicates it to a primary token.
 // If the provided token is already a primary token, it returns it as is.
 // The caller is responsible for closing the returned token handle.
+/// PolyDesk: the full administrator token of a logged-on user. A UAC-filtered
+/// token gives its linked elevated token (a primary token for SYSTEM, which
+/// holds SeTcbPrivilege). Takes ownership of `user_token`.
+pub fn get_elevated_token(user_token: HANDLE) -> ResultType<HANDLE> {
+    use base::platform::windows::RAIIHandle;
+    use winapi::um::{
+        securitybaseapi::DuplicateTokenEx,
+        winnt::{
+            TokenElevationType, TokenElevationTypeFull, TokenElevationTypeLimited,
+            TokenLinkedToken, TokenPrimary, MAXIMUM_ALLOWED, TOKEN_ELEVATION_TYPE,
+            TOKEN_LINKED_TOKEN,
+        },
+    };
+    if user_token.is_null() || user_token == INVALID_HANDLE_VALUE {
+        bail!("Invalid user token provided");
+    }
+    let _owned = RAIIHandle(user_token);
+    unsafe {
+        let mut elevation_type: TOKEN_ELEVATION_TYPE = 0;
+        let mut len: DWORD = 0;
+        if GetTokenInformation(
+            user_token,
+            TokenElevationType,
+            &mut elevation_type as *mut _ as *mut _,
+            mem::size_of::<TOKEN_ELEVATION_TYPE>() as DWORD,
+            &mut len,
+        ) == FALSE
+        {
+            bail!(
+                "Failed to get token elevation type, error {}",
+                io::Error::last_os_error()
+            );
+        }
+        if elevation_type == TokenElevationTypeLimited {
+            let mut linked: TOKEN_LINKED_TOKEN = mem::zeroed();
+            if GetTokenInformation(
+                user_token,
+                TokenLinkedToken,
+                &mut linked as *mut _ as *mut _,
+                mem::size_of::<TOKEN_LINKED_TOKEN>() as DWORD,
+                &mut len,
+            ) == FALSE
+            {
+                bail!(
+                    "Failed to get linked token, error {}",
+                    io::Error::last_os_error()
+                );
+            }
+            return Ok(linked.LinkedToken);
+        }
+        // UAC off, or already elevated: the token is either full or not admin.
+        if elevation_type == TokenElevationTypeFull || is_user_token_admin(user_token)? {
+            let mut dup: HANDLE = std::ptr::null_mut();
+            if DuplicateTokenEx(
+                user_token,
+                MAXIMUM_ALLOWED,
+                std::ptr::null_mut(),
+                SecurityImpersonation,
+                TokenPrimary,
+                &mut dup,
+            ) == FALSE
+            {
+                bail!(
+                    "Failed to duplicate token, error {}",
+                    io::Error::last_os_error()
+                );
+            }
+            return Ok(dup);
+        }
+        bail!("the logged-on user is not an administrator")
+    }
+}
+
 pub fn ensure_primary_token(user_token: HANDLE) -> ResultType<HANDLE> {
     if user_token.is_null() || user_token == INVALID_HANDLE_VALUE {
         bail!("Invalid user token provided");

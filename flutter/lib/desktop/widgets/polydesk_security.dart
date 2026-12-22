@@ -174,15 +174,19 @@ class _PolyDeskSecuritySectionState extends State<PolyDeskSecuritySection> {
             spacing: 6,
             runSpacing: 6,
             children: kOperatorPerms
-                .map((p) => PolyDeskChoice(
-                      label: translate(p[1]),
-                      selected: e[p[0]] != false,
-                      onTap: () async {
-                        if (!_keysEditable) return;
-                        setState(() => e[p[0]] = e[p[0]] == false);
-                        await _saveOperators();
-                      },
-                    ))
+                .map((p) {
+                  final optIn = kOperatorOptInPerms.contains(p[0]);
+                  final on = optIn ? e[p[0]] == true : e[p[0]] != false;
+                  return PolyDeskChoice(
+                    label: translate(p[1]),
+                    selected: on,
+                    onTap: () async {
+                      if (!_keysEditable) return;
+                      setState(() => e[p[0]] = !on);
+                      await _saveOperators();
+                    },
+                  );
+                })
                 .toList(),
           ),
         ],
@@ -229,7 +233,9 @@ class _PolyDeskSecuritySectionState extends State<PolyDeskSecuritySection> {
     final codeCtrl = TextEditingController();
     final nameCtrl = TextEditingController();
     final expiresCtrl = TextEditingController();
-    final perms = {for (final p in kOperatorPerms) p[0]: true};
+    final perms = {
+      for (final p in kOperatorPerms) p[0]: !kOperatorOptInPerms.contains(p[0])
+    };
     final dateRe = RegExp(r'^\d{4}-\d{2}-\d{2}$');
     List<String>? parsed;
     var msg = '';

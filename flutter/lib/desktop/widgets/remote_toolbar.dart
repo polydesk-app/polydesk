@@ -3020,13 +3020,17 @@ class _PolyDeskSessionButtons extends StatelessWidget {
       : super(key: key);
 
   void _open(BuildContext context,
-      {bool isFileTransfer = false, bool isTcpTunneling = false}) {
+      {bool isFileTransfer = false,
+      bool isTcpTunneling = false,
+      bool isTerminalAdmin = false}) {
+    if (isTerminalAdmin) setEnvTerminalAdmin();
     connect(context, id,
         loginMethod: bind.sessionGetCommonSync(
                 sessionId: ffi.sessionId, key: 'login_method', param: '') ??
             '',
         isFileTransfer: isFileTransfer,
         isTcpTunneling: isTcpTunneling,
+        isTerminal: isTerminalAdmin,
         connToken: bind.sessionGetConnToken(sessionId: ffi.sessionId));
   }
 
@@ -3046,6 +3050,16 @@ class _PolyDeskSessionButtons extends StatelessWidget {
           icon: const Icon(Icons.alt_route, size: 18, color: Colors.white),
           tooltip: 'Tunnel',
           onPressed: () => _open(context, isTcpTunneling: true),
+          color: _ToolbarTheme.blueColor,
+          hoverColor: _ToolbarTheme.hoverBlueColor,
+        ),
+      if (!isTerminalMenuHidden() &&
+          ffi.ffiModel.pi.platform == kPeerPlatformWindows)
+        _IconMenuButton(
+          icon: const Icon(Icons.admin_panel_settings_outlined,
+              size: 18, color: Colors.white),
+          tooltip: 'Terminal (Run as administrator)',
+          onPressed: () => _open(context, isTerminalAdmin: true),
           color: _ToolbarTheme.blueColor,
           hoverColor: _ToolbarTheme.hoverBlueColor,
         ),

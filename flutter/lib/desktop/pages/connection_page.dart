@@ -729,6 +729,12 @@ class _ConnectionPageState extends State<ConnectionPage>
         connect(context, id,
             isTerminal: true, loginMethod: login, connToken: token);
         break;
+      case 'terminal_admin':
+        // Windows devices: administrator by operator key, else Windows login.
+        setEnvTerminalAdmin();
+        connect(context, id,
+            isTerminal: true, loginMethod: login, connToken: token);
+        break;
       case 'tunnel':
         connect(context, id,
             isTcpTunneling: true, loginMethod: login, connToken: token);
@@ -762,6 +768,8 @@ class _ConnectionPageState extends State<ConnectionPage>
       ('file', translate('Files')),
       if (!isViewCameraMenuHidden()) ('camera', translate('Camera')),
       if (!isTerminalMenuHidden()) ('terminal', translate('Terminal')),
+      if (!isTerminalMenuHidden())
+        ('terminal_admin', translate('Terminal (admin)')),
       if (tunnels) ('tunnel', translate('Tunnel')),
       if (isWindows) ('rdp', 'RDP'),
       if (tunnels) ('ssh', 'SSH'),

@@ -410,6 +410,8 @@ pub struct Connection<'a> {
     operator_name: Option<String>,
     /// Signed in over an already authorized session of the same peer.
     session_reuse: bool,
+    /// Administrator terminal granted by the operator key (Windows).
+    terminal_admin_by_key: bool,
     keyboard: bool,
     clipboard: bool,
     audio: bool,
@@ -667,6 +669,7 @@ impl Connection<'_> {
             tunnel_needs_key: false,
             operator_name: None,
             session_reuse: false,
+            terminal_admin_by_key: false,
             control_permissions,
             last_test_delay: None,
             network_delay: 0,
@@ -2586,6 +2589,9 @@ impl Connection<'_> {
         peer_name: &str,
     ) -> Option<bool> {
         use crate::operator_auth::{self, AuthMode};
+        if let Some(keep_alive) = self.check_terminal_admin_by_key(auth, username).await {
+            return Some(keep_alive);
+        }
         let mode = operator_auth::auth_mode();
         if mode == AuthMode::Off {
             return self.refuse_tunnel_without_key().await;
@@ -2615,6 +2621,40 @@ impl Connection<'_> {
                     return Some(false);
                 }
                 self.try_start_cm(peer_id.to_owned(), peer_name.to_owned(), self.authorized);
+                Some(true)
+            }
+        }
+    }
+
+    /// PolyDesk: a terminal asked to run as administrator with no Windows login
+    /// runs so only for an operator key granted `terminal_admin`; without such
+    /// a key the client is asked for a Windows administrator login as before.
+    async fn check_terminal_admin_by_key(
+        &mut self,
+        auth: Option<&OperatorAuth>,
+        username: &str,
+    ) -> Option<bool> {
+        let wants = self.terminal
+            && self.lr.os_login.username.trim().is_empty()
+            && matches!(self.lr.union.as_ref(),
+                Some(login_request::Union::Terminal(t)) if t.polydesk_admin);
+        if !wants {
+            return None;
+        }
+        match auth.and_then(|a| crate::operator_auth::verify_login(a, &self.hash, username)) {
+            Some(op) if op.terminal_admin => {
+                self.terminal_admin_by_key = true;
+                None
+            }
+            Some(op) => {
+                log::warn!("Administrator terminal not allowed for operator {}", op.name);
+                self.send_login_error(crate::client::POLYDESK_TERMINAL_ADMIN_LOGIN)
+                    .await;
+                Some(true)
+            }
+            None => {
+                self.send_login_error(crate::client::POLYDESK_TERMINAL_ADMIN_LOGIN)
+                    .await;
                 Some(true)
             }
         }
@@ -4479,6 +4519,9 @@ impl Connection<'_> {
             return Some("No active console user logged on, please connect and logon first.");
         }
 
+        if crate::platform::is_installed() && self.terminal_admin_by_key {
+            return self.handle_installed_user_admin();
+        }
         if crate::platform::is_installed() {
             return self.handle_installed_user();
         }
@@ -4517,6 +4560,36 @@ impl Connection<'_> {
             Err(e) => {
                 log::error!("Failed to get logon user token: {}", e);
                 Some(TERMINAL_OS_LOGIN_FAILED_MSG)
+            }
+        }
+    }
+
+    /// PolyDesk: the logged-on user's own token with full administrator rights
+    /// (the elevated half of a UAC-filtered token).
+    #[cfg(target_os = "windows")]
+    fn handle_installed_user_admin(&mut self) -> Option<&'static str> {
+        let session_id = crate::platform::get_current_session_id(true);
+        if session_id == 0xFFFFFFFF {
+            return Some("Failed to get current session id.");
+        }
+        let token = crate::platform::get_user_token(session_id, true);
+        if token.is_null() {
+            log::error!(
+                "Failed to get user token for terminal action, {}",
+                std::io::Error::last_os_error()
+            );
+            return Some("Failed to get user token.");
+        }
+        match crate::platform::get_elevated_token(token) {
+            Ok(t) => {
+                self.terminal_user_token = Some(TerminalUserToken::CurrentLogonUser(
+                    crate::terminal_service::UserToken::new(t as usize),
+                ));
+                None
+            }
+            Err(e) => {
+                log::warn!("Administrator terminal refused: {}", e);
+                Some("The user of this computer is not an administrator.")
             }
         }
     }

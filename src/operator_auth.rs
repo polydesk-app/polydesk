@@ -47,6 +47,9 @@ pub struct OperatorEntry {
     pub tunnel: bool,
     #[serde(default = "default_true")]
     pub terminal: bool,
+    // Administrator terminal without a Windows login: off unless granted.
+    #[serde(default)]
+    pub terminal_admin: bool,
 }
 
 fn default_true() -> bool {
@@ -360,7 +363,14 @@ mod tests {
             file: true,
             tunnel: true,
             terminal: true,
+            terminal_admin: false,
         }
+    }
+
+    #[test]
+    fn administrator_terminal_is_off_unless_granted() {
+        let e: OperatorEntry = serde_json::from_str(r#"{"name":"a","pk":"x"}"#).unwrap();
+        assert!(e.terminal && !e.terminal_admin);
     }
 
     #[test]

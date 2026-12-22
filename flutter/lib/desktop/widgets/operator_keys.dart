@@ -18,7 +18,10 @@ const _kPerms = [
   ['file', 'File transfer'],
   ['tunnel', 'Tunnels'],
   ['terminal', 'Terminal'],
+  ['terminal_admin', 'Terminal (Run as administrator)'],
 ];
+// Permissions that are off unless granted (missing means not allowed).
+const kOperatorOptInPerms = {'terminal_admin'};
 
 /// Same grouping as the Rust side, so both computers show the same text.
 String operatorKeyFingerprint(String pk) {
