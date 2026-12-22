@@ -1321,8 +1321,12 @@ class _FileManagerViewState extends State<FileManagerView> {
             padding: EdgeInsets.symmetric(vertical: 1),
             child: Obx(() => Container(
                 decoration: BoxDecoration(
+                  // PolyDesk (No. 41): the selection of the pane the keys
+                  // do not act on is shown faded.
                   color: selectedItems.items.contains(entry)
-                      ? MyTheme.button
+                      ? ((tcActiveLocal[_ffi]?.value ?? true) == isLocal
+                          ? MyTheme.button
+                          : MyTheme.button.withOpacity(0.35))
                       : Theme.of(context).cardColor,
                   borderRadius: BorderRadius.all(
                     Radius.circular(5.0),
