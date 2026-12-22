@@ -3204,6 +3204,7 @@ Widget _lock(
   return Offstage(
       offstage: !locked,
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Flexible(
             child: SizedBox(
