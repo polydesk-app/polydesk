@@ -530,7 +530,11 @@ class _FileManagerViewState extends State<FileManagerView> {
     super.initState();
     // register location listener
     _locationNode.addListener(onLocationFocusChanged);
-    controller.directory.listen((e) => breadCrumbScrollToEnd());
+    controller.directory.listen((e) {
+      breadCrumbScrollToEnd();
+      WidgetsBinding.instance.addPostFrameCallback((_) => _tcEnsureCursor());
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _tcEnsureCursor());
     (tcViews[_ffi] ??= {})[isLocal] = this;
     tcActiveLocal[_ffi] ??= true.obs;
     _keyboardNode.addListener(() {
@@ -1130,7 +1134,24 @@ class _FileManagerViewState extends State<FileManagerView> {
   /// Ins: keep the current selection and add the next item (TC marking).
   void tcToggleSelect() => _moveSelectionByKey(1, true);
 
-  void tcFocus() => _keyboardNode.requestFocus();
+  void tcFocus() {
+    _keyboardNode.requestFocus();
+    _tcEnsureCursor();
+  }
+
+  /// PolyDesk (No. 41): like Total Commander, each pane always has a current
+  /// line: the first one when nothing in this folder is selected.
+  void _tcEnsureCursor() {
+    if (!mounted) return;
+    final entries = _filteredEntries();
+    if (selectedItems.items.any(entries.contains)) return;
+    for (final e in entries) {
+      if (!e.isDrive) {
+        selectedItems.items.assignAll([e]);
+        return;
+      }
+    }
+  }
 
   void _tcFocusOther() {
     final other = tcViews[_ffi]?[!isLocal];
