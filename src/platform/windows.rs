@@ -1224,6 +1224,41 @@ pub fn get_available_sessions(name: bool) -> Vec<WindowsSession> {
     v
 }
 
+/// PolyDesk: the Desktop folder of the user signed in to the active session,
+/// as Explorer shows it, so OneDrive and other redirection are followed.
+pub fn polydesk_active_user_desktop() -> Option<String> {
+    use windows::Win32::{
+        System::Com::CoTaskMemFree,
+        UI::Shell::{FOLDERID_Desktop, SHGetKnownFolderPath, KF_FLAG_DEFAULT},
+    };
+    let session = get_current_session_id(false);
+    let token = if session == u32::MAX {
+        NULL as HANDLE
+    } else {
+        get_user_token(session, true)
+    };
+    // Without a user token (not running as a service) this is our own user.
+    let owner = if token.is_null() {
+        None
+    } else {
+        Some(WinHANDLE(token as _))
+    };
+    let path = unsafe { SHGetKnownFolderPath(&FOLDERID_Desktop, KF_FLAG_DEFAULT, owner) };
+    if !token.is_null() {
+        unsafe { CloseHandle(token) };
+    }
+    let path = match path {
+        Ok(p) => p,
+        Err(e) => {
+            log::debug!("Desktop folder of the active user: {e}");
+            return None;
+        }
+    };
+    let text = unsafe { path.to_string() }.ok();
+    unsafe { CoTaskMemFree(Some(path.0 as _)) };
+    text.filter(|t| !t.is_empty())
+}
+
 pub fn get_active_user_home() -> Option<PathBuf> {
     let username = get_active_username();
     if !username.is_empty() {

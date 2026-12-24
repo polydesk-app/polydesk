@@ -2119,6 +2119,11 @@ impl Connection<'_> {
                 "supported_privacy_mode_impl".into(),
                 json!(privacy_mode::get_supported_privacy_mode_impl()),
             );
+            if self.file_transfer.is_some() {
+                if let Some(desktop) = crate::platform::polydesk_active_user_desktop() {
+                    platform_additions.insert("polydesk_desktop".into(), json!(desktop));
+                }
+            }
         }
         #[cfg(target_os = "macos")]
         {
