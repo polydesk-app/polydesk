@@ -94,10 +94,17 @@ List<PolyDeskTunnel> loadPolyDeskTunnels() {
   }
 }
 
-Future<void> savePolyDeskTunnels(List<PolyDeskTunnel> list) =>
-    bind.mainSetLocalOption(
-        key: _kOptionTunnels,
-        value: list.isEmpty ? '' : jsonEncode(list.map((e) => e.toJson()).toList()));
+/// Bumped on every save, so an open Tunnels section reloads the list even
+/// when the tunnel was added elsewhere (for example from Device network).
+final polyDeskTunnelsRevision = ValueNotifier<int>(0);
+
+Future<void> savePolyDeskTunnels(List<PolyDeskTunnel> list) async {
+  await bind.mainSetLocalOption(
+      key: _kOptionTunnels,
+      value:
+          list.isEmpty ? '' : jsonEncode(list.map((e) => e.toJson()).toList()));
+  polyDeskTunnelsRevision.value++;
+}
 
 TunnelClientKind? _clientKind(PolyDeskTunnel t) {
   switch (t.type) {
@@ -183,6 +190,7 @@ class _PolyDeskTunnelsPageState extends State<PolyDeskTunnelsPage> {
   @override
   void initState() {
     super.initState();
+    polyDeskTunnelsRevision.addListener(_reloadTunnels);
     _refreshStatus();
     _statusTimer =
         Timer.periodic(const Duration(seconds: 3), (_) => _refreshStatus());
@@ -196,8 +204,13 @@ class _PolyDeskTunnelsPageState extends State<PolyDeskTunnelsPage> {
   bool _isRunning(PolyDeskTunnel t) =>
       running[_plainId(t.id)]?.contains(t.localPort) ?? false;
 
+  void _reloadTunnels() {
+    if (mounted) setState(() => tunnels = loadPolyDeskTunnels());
+  }
+
   @override
   void dispose() {
+    polyDeskTunnelsRevision.removeListener(_reloadTunnels);
     _statusTimer?.cancel();
     for (final c in [idCtrl, hostCtrl, portCtrl, localCtrl, nameCtrl]) {
       c.dispose();

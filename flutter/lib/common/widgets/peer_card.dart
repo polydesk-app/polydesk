@@ -411,8 +411,8 @@ class _PeerCardState extends State<_PeerCard>
                             .polyDeskOpenChat(peer.id)) {
                           return;
                         }
-                        // No session: chat without one (No. 22).
-                        polyDeskShowChat?.call(peer.id);
+                        // No session: chat window without one (No. 22).
+                        polyDeskOpenChatWindow(peer.id);
                       },
                     ),
                   ),

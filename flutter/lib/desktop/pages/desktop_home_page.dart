@@ -104,7 +104,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
             const PolyDeskSidebarItem(Icons.alt_route, 'Tunnels'),
             if (!bind.isOutgoingOnly())
               const PolyDeskSidebarItem(Icons.login, 'Incoming sessions'),
-            const PolyDeskSidebarItem(Icons.chat_bubble_outline, 'Chat'),
+            PolyDeskSidebarItem(Icons.chat_bubble_outline, 'Chat',
+                onTap: () => polyDeskOpenChatWindow('')),
             if (_settingsIndex >= 0)
               const PolyDeskSidebarItem(Icons.settings_outlined, 'Settings'),
           ],
@@ -148,7 +149,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                     ),
                     const PolyDeskTunnelsPage(),
                     if (!bind.isOutgoingOnly()) const PolyDeskIncomingPage(),
-                    const PolyDeskChatPage(),
+                    // Chat opens its own window (No. 22).
+                    const SizedBox.shrink(),
                     if (_settingsIndex >= 0)
                       DesktopSettingPage(
                           initialTabkey: DesktopSettingPage.tabKeys[0]),
@@ -985,11 +987,6 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   void initState() {
     super.initState();
     polyDeskOpenSettings = _openSettings;
-    polyDeskShowChat = (id) {
-      _section.value = _chatIndex;
-      WidgetsBinding.instance
-          .addPostFrameCallback((_) => polyDeskStartChat?.call(id));
-    };
     _updateTimer = periodic_immediate(const Duration(seconds: 1), () async {
       await gFFI.serverModel.fetchID();
       final error = await bind.mainGetError();
@@ -1164,7 +1161,6 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   @override
   void dispose() {
     if (polyDeskOpenSettings == _openSettings) polyDeskOpenSettings = null;
-    polyDeskShowChat = null;
     _uniLinksSubscription?.cancel();
     Get.delete<RxBool>(tag: 'stop-service');
     _updateTimer?.cancel();

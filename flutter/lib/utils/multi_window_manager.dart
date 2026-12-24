@@ -18,6 +18,7 @@ enum WindowType {
   ViewCamera,
   PortForward,
   Terminal,
+  Chat,
   Unknown
 }
 
@@ -36,6 +37,8 @@ extension Index on int {
         return WindowType.PortForward;
       case 5:
         return WindowType.Terminal;
+      case 6:
+        return WindowType.Chat;
       default:
         return WindowType.Unknown;
     }
@@ -65,6 +68,7 @@ class RustDeskMultiWindowManager {
   final List<int> _viewCameraWindows = List.empty(growable: true);
   final List<int> _portForwardWindows = List.empty(growable: true);
   final List<int> _terminalWindows = List.empty(growable: true);
+  final List<int> _polyDeskChatWindows = List.empty(growable: true);
 
   moveTabToNewWindow(int windowId, String peerId, String sessionId,
       WindowType windowType) async {
@@ -419,6 +423,35 @@ class RustDeskMultiWindowManager {
 
   List<int> portForwardWindowIds() => List.of(_portForwardWindows);
 
+  /// PolyDesk (No. 22): one Chat window; a second request adds a tab to it.
+  Future<void> newPolyDeskChat(
+      String id, List<Map<String, String>> peers) async {
+    final msg = jsonEncode(
+        {'type': WindowType.Chat.index, 'id': id, 'peers': peers});
+    for (final windowId in List.of(_polyDeskChatWindows)) {
+      try {
+        await DesktopMultiWindow.invokeMethod(
+            windowId, kWindowEventPolyDeskNewChat, msg);
+        await WindowController.fromWindowId(windowId).show();
+        registerActiveWindow(windowId);
+        return;
+      } catch (_) {
+        _polyDeskChatWindows.remove(windowId);
+      }
+    }
+    final windowController = await DesktopMultiWindow.createWindow(msg);
+    final windowId = windowController.windowId;
+    windowController
+      ..setFrame(const Offset(0, 0) & const Size(720, 640))
+      ..center()
+      ..setTitle(getWindowName(overrideType: WindowType.Chat));
+    if (isMacOS) {
+      Future.microtask(() => windowController.show());
+    }
+    registerActiveWindow(windowId);
+    _polyDeskChatWindows.add(windowId);
+  }
+
   /// PolyDesk: shows the chat in an already open session window for [id].
   /// Returns false when no session window has that device.
   Future<bool> polyDeskOpenChat(String id) async {
@@ -446,6 +479,8 @@ class RustDeskMultiWindowManager {
         return _portForwardWindows;
       case WindowType.Terminal:
         return _terminalWindows;
+      case WindowType.Chat:
+        return _polyDeskChatWindows;
       case WindowType.Unknown:
         break;
     }
@@ -470,6 +505,9 @@ class RustDeskMultiWindowManager {
         break;
       case WindowType.Terminal:
         _terminalWindows.clear();
+      case WindowType.Chat:
+        _polyDeskChatWindows.clear();
+        break;
       case WindowType.Unknown:
         break;
     }

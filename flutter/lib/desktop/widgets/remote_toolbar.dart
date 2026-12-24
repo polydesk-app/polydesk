@@ -3011,6 +3011,14 @@ class _RecordMenu extends StatelessWidget {
   }
 }
 
+/// PolyDesk: a Material icon centred in a full toolbar-size box, so the
+/// button gets the same coloured square as the SVG buttons next to it.
+Widget _polyDeskIcon(IconData icon) => SizedBox(
+      width: _ToolbarTheme.buttonSize,
+      height: _ToolbarTheme.buttonSize,
+      child: Center(child: Icon(icon, size: 20, color: Colors.white)),
+    );
+
 /// PolyDesk: Files and Tunnel open over the current session's token, so no
 /// second password or approval is needed.
 class _PolyDeskSessionButtons extends StatelessWidget {
@@ -3038,7 +3046,7 @@ class _PolyDeskSessionButtons extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(mainAxisSize: MainAxisSize.min, children: [
       _IconMenuButton(
-        icon: const Icon(Icons.folder_outlined, size: 18, color: Colors.white),
+        icon: _polyDeskIcon(Icons.folder_outlined),
         tooltip: 'Files',
         onPressed: () => _open(context, isFileTransfer: true),
         color: _ToolbarTheme.blueColor,
@@ -3047,7 +3055,7 @@ class _PolyDeskSessionButtons extends StatelessWidget {
       if (bind.mainGetBuildinOption(key: kOptionHideToolbarTcpTunneling) !=
           'Y')
         _IconMenuButton(
-          icon: const Icon(Icons.alt_route, size: 18, color: Colors.white),
+          icon: _polyDeskIcon(Icons.alt_route),
           tooltip: 'Tunnel',
           onPressed: () => _open(context, isTcpTunneling: true),
           color: _ToolbarTheme.blueColor,
@@ -3056,8 +3064,7 @@ class _PolyDeskSessionButtons extends StatelessWidget {
       if (!isTerminalMenuHidden() &&
           ffi.ffiModel.pi.platform == kPeerPlatformWindows)
         _IconMenuButton(
-          icon: const Icon(Icons.admin_panel_settings_outlined,
-              size: 18, color: Colors.white),
+          icon: _polyDeskIcon(Icons.admin_panel_settings_outlined),
           tooltip: 'Terminal (Run as administrator)',
           onPressed: () => _open(context, isTerminalAdmin: true),
           color: _ToolbarTheme.blueColor,

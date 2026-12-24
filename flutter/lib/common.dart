@@ -108,6 +108,7 @@ enum DesktopType {
   terminal,
   cm,
   portForward,
+  polydeskChat,
 }
 
 bool isDoubleEqual(double a, double b) {
@@ -700,9 +701,6 @@ String formatDurationToTime(Duration duration) {
   return "${totalTime.toString().padLeft(2, "0")}:${mins.toString().padLeft(2, "0")}:${secs.toString().padLeft(2, "0")}";
 }
 
-/// PolyDesk: set by the main window chat page to close a chat connection.
-void Function(String? id)? polyDeskMainCloseConnection;
-
 closeConnection({String? id}) {
   if (isAndroid || isIOS) {
     () async {
@@ -717,12 +715,9 @@ closeConnection({String? id}) {
       Navigator.popUntil(globalKey.currentContext!, ModalRoute.withName("/"));
       stateGlobal.isInMainPage = true;
     } else {
-      // PolyDesk: the main window holds no session tabs, only chats (No. 22);
-      // closing must not remove its own tabs.
-      if (desktopType == DesktopType.main) {
-        polyDeskMainCloseConnection?.call(id);
-        return;
-      }
+      // PolyDesk: the main window holds no session tabs; closing must not
+      // remove its own tabs.
+      if (desktopType == DesktopType.main) return;
       final controller = Get.find<DesktopTabController>();
       if (controller.tabType == DesktopTabType.terminal &&
           controller.onCloseWindow != null) {

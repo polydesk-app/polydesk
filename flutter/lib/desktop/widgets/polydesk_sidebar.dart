@@ -58,7 +58,9 @@ class PolyDeskChoice extends StatelessWidget {
 class PolyDeskSidebarItem {
   final IconData icon;
   final String label;
-  const PolyDeskSidebarItem(this.icon, this.label);
+  // When set, the item runs this instead of becoming the selected section.
+  final VoidCallback? onTap;
+  const PolyDeskSidebarItem(this.icon, this.label, {this.onTap});
 }
 
 /// Left navigation of the main window.
@@ -98,8 +100,11 @@ class PolyDeskSidebar extends StatelessWidget {
             ]),
           ),
           for (var i = 0; i < items.length; i++)
-            Obx(() => _tile(items[i].icon, translate(items[i].label),
-                selected.value == i, () => selected.value = i)),
+            Obx(() => _tile(
+                items[i].icon,
+                translate(items[i].label),
+                items[i].onTap == null && selected.value == i,
+                items[i].onTap ?? () => selected.value = i)),
           Expanded(
             child: Align(
               alignment: Alignment.bottomCenter,
