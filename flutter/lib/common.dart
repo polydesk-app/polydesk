@@ -810,6 +810,9 @@ class OverlayDialogManager {
         bind.getLocalFlutterOption(k: kOptionShowMobileAction) != 'N';
   }
 
+  // PolyDesk: lets a background connection show dialogs in this window.
+  OverlayKeyState get overlayKeyState => _overlayKeyState;
+
   void setOverlayState(OverlayKeyState overlayKeyState) {
     _overlayKeyState = overlayKeyState;
   }

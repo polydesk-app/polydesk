@@ -311,5 +311,9 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("polydesk_scan_failed", "Could not get the list. It needs an operator key and tunnels enabled on the device."),
         ("polydesk_scan_empty", "No devices found in the network."),
         ("polydesk_scan_tunnel_added", "Tunnel added to Tunnels"),
+        ("polydesk_drop_to_desktop", "Release to send to the remote Desktop"),
+        ("polydesk_drop_started", "Sending files to the remote Desktop…"),
+        ("polydesk_drop_done", "Files sent to the remote Desktop."),
+        ("polydesk_drop_failed", "Could not send files to the remote Desktop."),
     ].iter().cloned().collect();
 }

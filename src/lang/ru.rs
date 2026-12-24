@@ -933,5 +933,9 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("polydesk_scan_tunnel_added", "Туннель добавлен в раздел «Туннели»"),
         ("Terminal (admin)", "Терминал (админ)"),
         ("The user of this computer is not an administrator.", "Пользователь этого компьютера не администратор."),
+        ("polydesk_drop_to_desktop", "Отпустите, чтобы отправить на рабочий стол удалённого ПК"),
+        ("polydesk_drop_started", "Отправка файлов на рабочий стол удалённого ПК…"),
+        ("polydesk_drop_done", "Файлы отправлены на рабочий стол удалённого ПК."),
+        ("polydesk_drop_failed", "Не удалось отправить файлы на рабочий стол удалённого ПК."),
     ].iter().cloned().collect();
 }
