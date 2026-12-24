@@ -103,7 +103,8 @@ class PolyDeskSidebar extends StatelessWidget {
             Obx(() => _tile(
                 items[i].icon,
                 translate(items[i].label),
-                items[i].onTap == null && selected.value == i,
+                // Obx needs the observable read on every build.
+                selected.value == i && items[i].onTap == null,
                 items[i].onTap ?? () => selected.value = i)),
           Expanded(
             child: Align(
