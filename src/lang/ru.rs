@@ -937,5 +937,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("polydesk_drop_started", "Отправка файлов на рабочий стол удалённого ПК…"),
         ("polydesk_drop_done", "Файлы отправлены на рабочий стол удалённого ПК."),
         ("polydesk_drop_failed", "Не удалось отправить файлы на рабочий стол удалённого ПК."),
+        ("polydesk_drop_no_desktop", "Не удалось определить рабочий стол удалённого ПК. Обновите на нём PolyDesk."),
     ].iter().cloned().collect();
 }

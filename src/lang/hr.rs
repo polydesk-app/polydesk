@@ -937,5 +937,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("polydesk_drop_started", ""),
         ("polydesk_drop_done", ""),
         ("polydesk_drop_failed", ""),
+        ("polydesk_drop_no_desktop", ""),
     ].iter().cloned().collect();
 }

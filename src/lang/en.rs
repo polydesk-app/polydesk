@@ -315,5 +315,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("polydesk_drop_started", "Sending files to the remote Desktop…"),
         ("polydesk_drop_done", "Files sent to the remote Desktop."),
         ("polydesk_drop_failed", "Could not send files to the remote Desktop."),
+        ("polydesk_drop_no_desktop", "Could not find the Desktop of the remote computer. Update PolyDesk on it."),
     ].iter().cloned().collect();
 }

@@ -89,12 +89,14 @@ Future<void> _upload(String id, FFI session, List<String> paths) async {
       await Future.delayed(const Duration(milliseconds: 300));
     }
     final isWin = ffi.ffiModel.pi.platform == kPeerPlatformWindows;
-    // Newer peers report the active user's real Desktop (OneDrive and other
-    // redirection included); older ones get home\Desktop.
-    final reported = ffi.ffiModel.pi.platformAdditions['polydesk_desktop'];
-    final desktop = reported is String && reported.isNotEmpty
-        ? reported
-        : PathUtil.join(remote.homePath, 'Desktop', isWin);
+    // The peer reports the active user's real Desktop (OneDrive and other
+    // redirection included). Without it nothing is written: a guessed path
+    // put files in a folder the user never sees.
+    final desktop = ffi.ffiModel.pi.platformAdditions['polydesk_desktop'];
+    if (desktop is! String || desktop.isEmpty) {
+      showToast(translate('polydesk_drop_no_desktop'));
+      return;
+    }
     final items = SelectedItems(isLocal: true);
     for (final path in paths) {
       final isDir = FileSystemEntity.isDirectorySync(path);
