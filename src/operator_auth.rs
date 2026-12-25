@@ -194,6 +194,24 @@ fn make_request_code(pk: &[u8], name: &str) -> String {
     )
 }
 
+/// PolyDesk (No. 45): marks a key request inside the chat channel to the CM,
+/// which shows a dialog instead of a chat line.
+pub const CM_REQUEST_PREFIX: &str = "\u{1}polydesk-operator-request:";
+
+/// Text for the CM, or None when the code is not a well-formed request code.
+pub fn cm_request_text(code: &str) -> Option<String> {
+    let parts: Vec<&str> = code.trim().split('.').collect();
+    if parts.len() != 3 || parts[0] != REQUEST_CODE_PREFIX {
+        return None;
+    }
+    let pk = URL_SAFE_NO_PAD.decode(parts[1]).ok()?;
+    if pk.len() != sign::PUBLICKEYBYTES {
+        return None;
+    }
+    URL_SAFE_NO_PAD.decode(parts[2]).ok()?;
+    Some(format!("{}{}", CM_REQUEST_PREFIX, code.trim()))
+}
+
 /// Signature for the login request, if this computer has an operator key.
 pub fn sign_login(hash: &Hash, username: &str) -> Option<OperatorAuth> {
     let sk = load_secret_key()?;
@@ -413,6 +431,18 @@ mod tests {
         assert_eq!(parse_mode("either"), AuthMode::KeyOrPassword);
         assert_eq!(parse_mode("key"), AuthMode::KeyOnly);
         assert_eq!(parse_mode("both"), AuthMode::KeyAndPassword);
+    }
+
+    #[test]
+    fn cm_request_text_accepts_only_request_codes() {
+        let (pk, _) = sign::gen_keypair();
+        let code = make_request_code(&pk.0, "ivan@laptop");
+        assert_eq!(
+            cm_request_text(&code),
+            Some(format!("{}{}", CM_REQUEST_PREFIX, code))
+        );
+        assert_eq!(cm_request_text("hello"), None);
+        assert_eq!(cm_request_text("PDOP1.abc.def"), None);
     }
 
     #[test]

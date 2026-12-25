@@ -3074,6 +3074,23 @@ pub fn ensure_primary_token(user_token: HANDLE) -> ResultType<HANDLE> {
     }
 }
 
+/// PolyDesk (No. 45): whether the user running this process is in the
+/// Administrators group (also when UAC keeps the group deny-only).
+pub fn polydesk_current_user_is_admin() -> bool {
+    let mut token: HANDLE = NULL as _;
+    unsafe {
+        if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) == FALSE {
+            return false;
+        }
+    }
+    let res = is_user_token_admin(token).unwrap_or_else(|e| {
+        log::warn!("Administrator check failed: {e}");
+        false
+    });
+    unsafe { CloseHandle(token) };
+    res
+}
+
 pub fn is_user_token_admin(user_token: HANDLE) -> ResultType<bool> {
     if user_token.is_null() || user_token == INVALID_HANDLE_VALUE {
         bail!("Invalid user token provided");

@@ -938,5 +938,14 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("polydesk_drop_done", ""),
         ("polydesk_drop_failed", ""),
         ("polydesk_drop_no_desktop", ""),
+        ("Request key access", ""),
+        ("Key access request", ""),
+        ("polydesk_key_request_sent", ""),
+        ("polydesk_key_request_failed", ""),
+        ("polydesk_key_request_tip", ""),
+        ("polydesk_key_declined", ""),
+        ("polydesk_key_added", ""),
+        ("polydesk_key_list_fixed", ""),
+        ("polydesk_key_admin_only", ""),
     ].iter().cloned().collect();
 }

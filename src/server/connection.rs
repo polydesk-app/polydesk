@@ -4288,6 +4288,12 @@ impl Connection<'_> {
                         self.chat_unanswered = true;
                         self.update_auto_disconnect_timer();
                     }
+                    Some(misc::Union::PolydeskOperatorRequest(code)) => {
+                        // The CM shows the request; it is the same version.
+                        if let Some(text) = crate::operator_auth::cm_request_text(&code) {
+                            self.send_to_cm(ipc::Data::ChatMessage { text });
+                        }
+                    }
                     Some(misc::Union::Option(o)) => {
                         if self.authed_conn_type() == Some(AuthConnType::Remote) {
                             self.update_options(&o).await;

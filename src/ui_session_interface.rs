@@ -792,6 +792,15 @@ impl<T: InvokeUiSession> Session<T> {
         self.send(Data::Message(msg_out));
     }
 
+    /// PolyDesk (No. 45): asks the device to add this computer's operator key.
+    pub fn polydesk_request_operator(&self, code: String) {
+        let mut misc = Misc::new();
+        misc.set_polydesk_operator_request(code);
+        let mut msg_out = Message::new();
+        msg_out.set_misc(misc);
+        self.send(Data::Message(msg_out));
+    }
+
     // Terminal methods
     pub fn open_terminal(&self, terminal_id: i32, rows: u32, cols: u32) {
         let mut action = TerminalAction::new();

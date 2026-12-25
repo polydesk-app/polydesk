@@ -1164,6 +1164,37 @@ pub fn main_get_operator_request_code() -> String {
     })
 }
 
+/// PolyDesk (No. 45): sends this computer's operator request code to the
+/// device of the session; false when there is no key and none can be made.
+pub fn session_polydesk_request_operator(session_id: SessionID) -> SyncReturn<bool> {
+    let Some(session) = sessions::get_session_by_session_id(&session_id) else {
+        return SyncReturn(false);
+    };
+    match crate::operator_auth::operator_request_code() {
+        Ok(code) => {
+            session.polydesk_request_operator(code);
+            SyncReturn(true)
+        }
+        Err(e) => {
+            log::error!("Failed to get the operator request code: {}", e);
+            SyncReturn(false)
+        }
+    }
+}
+
+/// PolyDesk (No. 45): only a Windows administrator may approve a key request.
+pub fn cm_polydesk_user_is_admin() -> SyncReturn<bool> {
+    #[cfg(windows)]
+    return SyncReturn(crate::platform::polydesk_current_user_is_admin());
+    #[cfg(not(windows))]
+    SyncReturn(false)
+}
+
+/// PolyDesk (No. 45): key request, approval and refusal go to the journal.
+pub fn cm_polydesk_journal(conn_id: i32, event: String) {
+    crate::incoming_journal::note(conn_id, &event);
+}
+
 pub fn main_get_incoming_sessions() -> SyncReturn<String> {
     SyncReturn(crate::incoming_journal::sessions_json())
 }

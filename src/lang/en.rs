@@ -316,5 +316,12 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("polydesk_drop_done", "Files sent to the remote Desktop."),
         ("polydesk_drop_failed", "Could not send files to the remote Desktop."),
         ("polydesk_drop_no_desktop", "Could not find the Desktop of the remote computer. Update PolyDesk on it."),
+        ("polydesk_key_request_sent", "Request sent. The answer will come in the chat."),
+        ("polydesk_key_request_failed", "Could not send the request: no operator key."),
+        ("polydesk_key_request_tip", "Asks for lasting access to this computer with an operator key. Choose the permissions and the expiry date."),
+        ("polydesk_key_declined", "Key access was declined."),
+        ("polydesk_key_added", "Key access was granted. Connect with the key from now on."),
+        ("polydesk_key_list_fixed", "The operator list is set by the administrator and cannot be changed."),
+        ("polydesk_key_admin_only", "Only a Windows administrator can allow this."),
     ].iter().cloned().collect();
 }

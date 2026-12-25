@@ -938,5 +938,14 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("polydesk_drop_done", "Файлы отправлены на рабочий стол удалённого ПК."),
         ("polydesk_drop_failed", "Не удалось отправить файлы на рабочий стол удалённого ПК."),
         ("polydesk_drop_no_desktop", "Не удалось определить рабочий стол удалённого ПК. Обновите на нём PolyDesk."),
+        ("Request key access", "Запросить доступ по ключу"),
+        ("Key access request", "Запрос доступа по ключу"),
+        ("polydesk_key_request_sent", "Запрос отправлен. Ответ придёт в чат."),
+        ("polydesk_key_request_failed", "Не удалось отправить запрос: нет ключа оператора."),
+        ("polydesk_key_request_tip", "Просит постоянный доступ к этому компьютеру по ключу оператора. Выберите права и срок действия."),
+        ("polydesk_key_declined", "Доступ по ключу не разрешён."),
+        ("polydesk_key_added", "Доступ по ключу разрешён. Следующие подключения — по ключу."),
+        ("polydesk_key_list_fixed", "Список операторов задан администратором и не меняется."),
+        ("polydesk_key_admin_only", "Разрешить может только администратор Windows."),
     ].iter().cloned().collect();
 }

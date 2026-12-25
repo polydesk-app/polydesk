@@ -194,6 +194,20 @@ class RustdeskImpl {
         () => sessionGetToggleOptionSync(sessionId: sessionId, arg: arg));
   }
 
+  bool sessionPolydeskRequestOperator(
+      {required UuidValue sessionId, dynamic hint}) {
+    return false;
+  }
+
+  bool cmPolydeskUserIsAdmin({dynamic hint}) {
+    return false;
+  }
+
+  Future<void> cmPolydeskJournal(
+      {required int connId, required String event, dynamic hint}) {
+    return Future.value();
+  }
+
   bool sessionGetToggleOptionSync(
       {required UuidValue sessionId, required String arg, dynamic hint}) {
     return 'true' == js.context.callMethod('getByName', ['option:toggle', arg]);
