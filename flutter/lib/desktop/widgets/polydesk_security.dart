@@ -394,3 +394,132 @@ class _PolyDeskTunnelSettingsState extends State<PolyDeskTunnelSettings> {
     );
   }
 }
+
+/// Settings → Tunnels: the read-only local API of this computer (No. 33).
+class PolyDeskApiSettings extends StatefulWidget {
+  final bool enabled;
+  final double cardWidth;
+  const PolyDeskApiSettings(
+      {Key? key, required this.enabled, required this.cardWidth})
+      : super(key: key);
+
+  @override
+  State<PolyDeskApiSettings> createState() => _PolyDeskApiSettingsState();
+}
+
+class _PolyDeskApiSettingsState extends State<PolyDeskApiSettings> {
+  static const _kEnabled = 'polydesk-api';
+  static const _kPort = 'polydesk-api-port';
+  bool on = bind.mainGetLocalOption(key: _kEnabled) == 'Y';
+  late final portCtrl = TextEditingController(
+      text: bind.mainGetLocalOption(key: _kPort).isEmpty
+          ? '21190'
+          : bind.mainGetLocalOption(key: _kPort));
+  String token = '';
+  bool showToken = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (on) token = bind.mainPolydeskApiToken(renew: false);
+  }
+
+  @override
+  void dispose() {
+    portCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _apply() async {
+    final port = int.tryParse(portCtrl.text.trim());
+    if (port != null && port > 0 && port < 65536) {
+      await bind.mainSetLocalOption(key: _kPort, value: '$port');
+    }
+    await bind.mainSetLocalOption(key: _kEnabled, value: on ? 'Y' : '');
+    if (on && token.isEmpty) token = bind.mainPolydeskApiToken(renew: false);
+    await bind.mainPolydeskApiApply();
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final small = Theme.of(context).textTheme.bodySmall;
+    return Center(
+      child: Container(
+        width: widget.cardWidth - 15,
+        margin: const EdgeInsets.only(top: 15, left: 15),
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardColor,
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: const [BoxShadow(color: Color(0x140F172A), blurRadius: 3)],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(translate('Local API'),
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 12),
+            Row(children: [
+              Switch(
+                value: on,
+                onChanged: !widget.enabled
+                    ? null
+                    : (v) {
+                        on = v;
+                        _apply();
+                      },
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: Text(translate('Enable local API'))),
+              SizedBox(
+                width: 90,
+                child: TextField(
+                  controller: portCtrl,
+                  enabled: widget.enabled,
+                  decoration: InputDecoration(
+                      isDense: true, labelText: translate('Port')),
+                  onSubmitted: (_) => _apply(),
+                ),
+              ),
+            ]),
+            Text(translate('polydesk_api_tip'), style: small),
+            if (on && token.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(
+                  child: SelectableText(
+                      '${translate('Token')}: ${showToken ? token : '••••••••'}'),
+                ),
+                IconButton(
+                  tooltip: translate(showToken ? 'Hide' : 'Show'),
+                  icon: Icon(showToken
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined),
+                  onPressed: () => setState(() => showToken = !showToken),
+                ),
+                IconButton(
+                  tooltip: translate('Copy'),
+                  icon: const Icon(Icons.copy),
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: token));
+                    showToast(translate('Copied'));
+                  },
+                ),
+                IconButton(
+                  tooltip: translate('New token'),
+                  icon: const Icon(Icons.refresh),
+                  onPressed: !widget.enabled
+                      ? null
+                      : () => setState(() =>
+                          token = bind.mainPolydeskApiToken(renew: true)),
+                ),
+              ]),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

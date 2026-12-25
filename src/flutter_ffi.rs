@@ -1195,6 +1195,20 @@ pub fn cm_polydesk_journal(conn_id: i32, event: String) {
     crate::incoming_journal::note(conn_id, &event);
 }
 
+/// PolyDesk (No. 33): starts or stops the local API to match the settings.
+pub fn main_polydesk_api_apply() {
+    crate::polydesk_api::apply();
+}
+
+/// PolyDesk (No. 33): the API token; `renew` replaces it.
+pub fn main_polydesk_api_token(renew: bool) -> SyncReturn<String> {
+    SyncReturn(if renew {
+        crate::polydesk_api::new_token()
+    } else {
+        crate::polydesk_api::token()
+    })
+}
+
 pub fn main_get_incoming_sessions() -> SyncReturn<String> {
     SyncReturn(crate::incoming_journal::sessions_json())
 }

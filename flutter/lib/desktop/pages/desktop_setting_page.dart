@@ -1099,6 +1099,11 @@ class _TunnelsState extends State<_Tunnels> {
           child: PolyDeskTunnelSettings(
               enabled: !locked, cardWidth: _kCardFixedWidth),
         ),
+        preventMouseKeyBuilder(
+          block: locked,
+          child: PolyDeskApiSettings(
+              enabled: !locked, cardWidth: _kCardFixedWidth),
+        ),
       ]).marginOnly(bottom: _kListViewBottomMargin),
     );
   }

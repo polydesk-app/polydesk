@@ -947,5 +947,12 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("polydesk_key_added", ""),
         ("polydesk_key_list_fixed", ""),
         ("polydesk_key_admin_only", ""),
+        ("Local API", ""),
+        ("Enable local API", ""),
+        ("Token", ""),
+        ("Hide", ""),
+        ("Show", ""),
+        ("New token", ""),
+        ("polydesk_api_tip", ""),
    ].iter().cloned().collect();
 }

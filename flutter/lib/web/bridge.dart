@@ -199,6 +199,14 @@ class RustdeskImpl {
     return false;
   }
 
+  Future<void> mainPolydeskApiApply({dynamic hint}) {
+    return Future.value();
+  }
+
+  String mainPolydeskApiToken({required bool renew, dynamic hint}) {
+    return '';
+  }
+
   bool cmPolydeskUserIsAdmin({dynamic hint}) {
     return false;
   }

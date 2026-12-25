@@ -987,6 +987,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   void initState() {
     super.initState();
     polyDeskOpenSettings = _openSettings;
+    // PolyDesk (No. 33): the local API runs in the main window only.
+    bind.mainPolydeskApiApply();
     _updateTimer = periodic_immediate(const Duration(seconds: 1), () async {
       await gFFI.serverModel.fetchID();
       final error = await bind.mainGetError();

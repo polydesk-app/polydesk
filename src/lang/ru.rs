@@ -947,5 +947,12 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("polydesk_key_added", "Доступ по ключу разрешён. Следующие подключения — по ключу."),
         ("polydesk_key_list_fixed", "Список операторов задан администратором и не меняется."),
         ("polydesk_key_admin_only", "Разрешить может только администратор Windows."),
+        ("Local API", "Локальный API"),
+        ("Enable local API", "Включить локальный API"),
+        ("Token", "Токен"),
+        ("Hide", "Скрыть"),
+        ("Show", "Показать"),
+        ("New token", "Новый токен"),
+        ("polydesk_api_tip", "Только чтение, только с этого компьютера (127.0.0.1). Запросы с заголовком Authorization: Bearer <токен>: /api/v1/id, /devices, /tunnels, /sessions, /journal."),
     ].iter().cloned().collect();
 }
