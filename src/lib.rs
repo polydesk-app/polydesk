@@ -64,9 +64,12 @@ mod whiteboard;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod updater;
 
+mod polydesk_scan;
 mod ui_cm_interface;
 #[cfg(feature = "flutter")]
 mod incoming_journal;
+#[cfg(feature = "flutter")]
+mod polydesk_api;
 mod ui_interface;
 mod ui_session_interface;
 

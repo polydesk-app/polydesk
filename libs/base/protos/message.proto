@@ -97,6 +97,8 @@ message OperatorAuth {
 
 message Terminal {
   string service_id = 1;  // Service ID for reconnecting to existing session
+  // PolyDesk: run as administrator on the operator key, without a Windows login.
+  bool polydesk_admin = 100;
 }
 
 message Auth2FA {
@@ -879,6 +881,9 @@ message Misc {
     // is rebuilt, and held again, the next time it is shown, before any connection names it
     // by id again, so the shape just selected is always there to give.
     uint64 request_cursor_data = 39;
+    // PolyDesk (No. 45): an operator asks the device for key access; the value
+    // is its request code. Older devices ignore the unknown field.
+    string polydesk_operator_request = 100;
   }
 }
 

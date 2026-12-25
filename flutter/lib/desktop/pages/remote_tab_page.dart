@@ -18,6 +18,7 @@ import 'package:flutter_hbb/desktop/widgets/popup_menu.dart';
 import 'package:flutter_hbb/utils/multi_window_manager.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
+import 'package:flutter_hbb/models/chat_model.dart';
 import 'package:bot_toast/bot_toast.dart';
 
 import '../../common/widgets/dialog.dart';
@@ -485,6 +486,19 @@ class _ConnectionTabPageState extends State<ConnectionTabPage> {
       tabController.clear();
     } else if (call.method == kWindowActionRebuild) {
       reloadCurrentWindow();
+    } else if (call.method == kPolyDeskWindowOpenChat) {
+      final id = call.arguments as String;
+      TabInfo? tab;
+      for (final e in tabController.state.value.tabs) {
+        if (e.key == id) tab = e;
+      }
+      if (tab == null) return false;
+      tabController.jumpToByKey(id);
+      windowOnTop(windowId());
+      final ffi = (tab.page as RemotePage).ffi;
+      ffi.chatModel.changeCurrentKey(MessageKey(ffi.id, ChatModel.clientModeID));
+      ffi.chatModel.showChatWindowOverlay();
+      return true;
     } else if (call.method == kWindowEventActiveSession) {
       final jumpOk = tabController.jumpToByKey(call.arguments);
       if (jumpOk) {

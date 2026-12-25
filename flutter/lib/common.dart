@@ -108,6 +108,7 @@ enum DesktopType {
   terminal,
   cm,
   portForward,
+  polydeskChat,
 }
 
 bool isDoubleEqual(double a, double b) {
@@ -714,6 +715,9 @@ closeConnection({String? id}) {
       Navigator.popUntil(globalKey.currentContext!, ModalRoute.withName("/"));
       stateGlobal.isInMainPage = true;
     } else {
+      // PolyDesk: the main window holds no session tabs; closing must not
+      // remove its own tabs.
+      if (desktopType == DesktopType.main) return;
       final controller = Get.find<DesktopTabController>();
       if (controller.tabType == DesktopTabType.terminal &&
           controller.onCloseWindow != null) {
@@ -805,6 +809,9 @@ class OverlayDialogManager {
     mobileActionsOverlayVisible.value =
         bind.getLocalFlutterOption(k: kOptionShowMobileAction) != 'N';
   }
+
+  // PolyDesk: lets a background connection show dialogs in this window.
+  OverlayKeyState get overlayKeyState => _overlayKeyState;
 
   void setOverlayState(OverlayKeyState overlayKeyState) {
     _overlayKeyState = overlayKeyState;
@@ -2654,6 +2661,9 @@ connect(BuildContext context, String id,
         password: password,
         isSharedPassword: isSharedPassword,
         forceRelay: forceRelay,
+        // PolyDesk: keep the open session's token, so files, tunnels etc.
+        // started from the main window need no second sign-in.
+        connToken: connToken,
       );
     } else {
       await rustDeskWinManager.call(WindowType.Main, kWindowConnect, {

@@ -1098,7 +1098,7 @@ _connectDialog(
       }
       return Column(
         children: [
-          descWidget(translate('verify_rustdesk_password_tip')),
+          descWidget(translate('polydesk_password_tip')),
           PasswordWidget(
             controller: passwordController,
             autoFocus: osUsernameController == null,
@@ -1116,13 +1116,12 @@ _connectDialog(
       );
     }
 
+    // PolyDesk (No. 42): password dialog as in the mockup.
     return CustomAlertDialog(
-      title: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.password_rounded, color: MyTheme.accent),
-          Text(translate('Password Required')).paddingOnly(left: 10),
-        ],
+      title: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(translate('Connect to device'),
+            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
       ),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         osAccountWidget(),
@@ -1139,8 +1138,8 @@ _connectDialog(
           isOutline: true,
         ),
         dialogButton(
-          'OK',
-          icon: Icon(Icons.done_rounded),
+          'Sign in',
+          icon: Icon(Icons.login_rounded),
           onPressed: submit,
         ),
       ],

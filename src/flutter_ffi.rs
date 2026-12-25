@@ -1164,6 +1164,51 @@ pub fn main_get_operator_request_code() -> String {
     })
 }
 
+/// PolyDesk (No. 45): sends this computer's operator request code to the
+/// device of the session; false when there is no key and none can be made.
+pub fn session_polydesk_request_operator(session_id: SessionID) -> SyncReturn<bool> {
+    let Some(session) = sessions::get_session_by_session_id(&session_id) else {
+        return SyncReturn(false);
+    };
+    match crate::operator_auth::operator_request_code() {
+        Ok(code) => {
+            session.polydesk_request_operator(code);
+            SyncReturn(true)
+        }
+        Err(e) => {
+            log::error!("Failed to get the operator request code: {}", e);
+            SyncReturn(false)
+        }
+    }
+}
+
+/// PolyDesk (No. 45): only a Windows administrator may approve a key request.
+pub fn cm_polydesk_user_is_admin() -> SyncReturn<bool> {
+    #[cfg(windows)]
+    return SyncReturn(crate::platform::polydesk_current_user_is_admin());
+    #[cfg(not(windows))]
+    SyncReturn(false)
+}
+
+/// PolyDesk (No. 45): key request, approval and refusal go to the journal.
+pub fn cm_polydesk_journal(conn_id: i32, event: String) {
+    crate::incoming_journal::note(conn_id, &event);
+}
+
+/// PolyDesk (No. 33): starts or stops the local API to match the settings.
+pub fn main_polydesk_api_apply() {
+    crate::polydesk_api::apply();
+}
+
+/// PolyDesk (No. 33): the API token; `renew` replaces it.
+pub fn main_polydesk_api_token(renew: bool) -> SyncReturn<String> {
+    SyncReturn(if renew {
+        crate::polydesk_api::new_token()
+    } else {
+        crate::polydesk_api::token()
+    })
+}
+
 pub fn main_get_incoming_sessions() -> SyncReturn<String> {
     SyncReturn(crate::incoming_journal::sessions_json())
 }
@@ -1203,6 +1248,16 @@ pub fn main_add_peer_port_forward(
         .port_forwards
         .push((local_port, remote_host, remote_port));
     config.store(&id);
+}
+
+/// Removes a device's saved TCP tunnel rule.
+pub fn main_remove_peer_port_forward(id: String, local_port: i32) {
+    let mut config = PeerConfig::load(&id);
+    let len = config.port_forwards.len();
+    config.port_forwards.retain(|pf| pf.0 != local_port);
+    if config.port_forwards.len() != len {
+        config.store(&id);
+    }
 }
 
 pub fn main_uri_prefix_sync() -> SyncReturn<String> {

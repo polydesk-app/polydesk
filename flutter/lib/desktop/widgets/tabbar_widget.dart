@@ -56,6 +56,7 @@ enum DesktopTabType {
   portForward,
   terminal,
   install,
+  polydeskChat,
 }
 
 class DesktopTabState {

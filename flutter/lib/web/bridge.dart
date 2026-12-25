@@ -194,6 +194,28 @@ class RustdeskImpl {
         () => sessionGetToggleOptionSync(sessionId: sessionId, arg: arg));
   }
 
+  bool sessionPolydeskRequestOperator(
+      {required UuidValue sessionId, dynamic hint}) {
+    return false;
+  }
+
+  Future<void> mainPolydeskApiApply({dynamic hint}) {
+    return Future.value();
+  }
+
+  String mainPolydeskApiToken({required bool renew, dynamic hint}) {
+    return '';
+  }
+
+  bool cmPolydeskUserIsAdmin({dynamic hint}) {
+    return false;
+  }
+
+  Future<void> cmPolydeskJournal(
+      {required int connId, required String event, dynamic hint}) {
+    return Future.value();
+  }
+
   bool sessionGetToggleOptionSync(
       {required UuidValue sessionId, required String arg, dynamic hint}) {
     return 'true' == js.context.callMethod('getByName', ['option:toggle', arg]);
@@ -909,6 +931,11 @@ class RustdeskImpl {
       required String remoteHost,
       required int remotePort,
       dynamic hint}) {
+    return Future.value();
+  }
+
+  Future<void> mainRemovePeerPortForward(
+      {required String id, required int localPort, dynamic hint}) {
     return Future.value();
   }
 

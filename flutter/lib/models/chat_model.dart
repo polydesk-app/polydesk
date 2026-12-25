@@ -22,6 +22,7 @@ import '../common/widgets/overlay.dart';
 import '../desktop/pages/server_page.dart' show checkClickTime;
 import '../main.dart';
 import 'model.dart';
+import '../desktop/widgets/polydesk_operator_request.dart';
 
 class MessageKey {
   final String peerId;
@@ -235,11 +236,15 @@ class ChatModel with ChangeNotifier {
               _blockableOverlayState.setMiddleBlocked(true);
             }
           },
-          child: DraggableChatWindow(
-              position: chatInitPos ?? chatWindowPosition,
-              width: 250,
-              height: 350,
-              chatModel: this));
+          // PolyDesk: in a desktop session window the chat is docked on the
+          // right side instead of floating over the remote screen.
+          child: (isDesktop && !isConnManager)
+              ? PolyDeskSideChat(chatModel: this, onClose: hideChatWindowOverlay)
+              : DraggableChatWindow(
+                  position: chatInitPos ?? chatWindowPosition,
+                  width: 250,
+                  height: 350,
+                  chatModel: this));
     });
     overlayState.insert(overlay);
     chatWindowOverlayEntry = overlay;
@@ -388,6 +393,11 @@ class ChatModel with ChangeNotifier {
     }
     if (text.isEmpty) return;
     if (desktopType == DesktopType.cm) {
+      // PolyDesk (No. 45): a key request opens a dialog, not a chat line.
+      if (polyDeskHandleOperatorRequest(id, text)) {
+        await showCmWindow();
+        return;
+      }
       await showCmWindow();
     }
     String? peerId;

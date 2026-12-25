@@ -8,7 +8,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/widgets/audio_input.dart';
 import 'package:flutter_hbb/common/widgets/setting_widgets.dart';
-import 'package:flutter_hbb/desktop/widgets/operator_keys.dart';
 import 'package:flutter_hbb/desktop/widgets/polydesk_security.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_home_page.dart';
@@ -58,6 +57,7 @@ enum SettingsTabKey {
   safety,
   network,
   display,
+  tunnels,
   account,
   printer,
   about,
@@ -77,6 +77,8 @@ class DesktopSettingPage extends StatefulWidget {
         bind.mainGetBuildinOption(key: kOptionHideNetworkSetting) != 'Y')
       SettingsTabKey.network,
     if (!bind.isIncomingOnly()) SettingsTabKey.display,
+    if (!bind.isOutgoingOnly() && !bind.isDisableSettings())
+      SettingsTabKey.tunnels,
     if (!bind.isDisableAccount()) SettingsTabKey.account,
     if (isWindows &&
         !bind.isDisableSettings() &&
@@ -90,6 +92,19 @@ class DesktopSettingPage extends StatefulWidget {
   @override
   State<DesktopSettingPage> createState() =>
       _DesktopSettingPageState(initialTabkey);
+
+  /// Selects [page] in an already created settings page.
+  static void selectPage(SettingsTabKey page) {
+    final index = tabKeys.indexOf(page);
+    if (index == -1 ||
+        !Get.isRegistered<PageController>(tag: _kSettingPageControllerTag) ||
+        !Get.isRegistered<Rx<SettingsTabKey>>(tag: _kSettingPageTabKeyTag)) {
+      return;
+    }
+    Get.find<Rx<SettingsTabKey>>(tag: _kSettingPageTabKeyTag).value = page;
+    final controller = Get.find<PageController>(tag: _kSettingPageControllerTag);
+    if (controller.hasClients) controller.jumpToPage(index);
+  }
 
   static void switch2page(SettingsTabKey page) {
     try {
@@ -198,12 +213,16 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
               Icons.enhanced_encryption_outlined, Icons.enhanced_encryption));
           break;
         case SettingsTabKey.network:
-          settingTabs
-              .add(_TabInfo(tab, 'Network', Icons.link_outlined, Icons.link));
+          settingTabs.add(_TabInfo(
+              tab, 'Network and server', Icons.link_outlined, Icons.link));
           break;
         case SettingsTabKey.display:
-          settingTabs.add(_TabInfo(tab, 'Display',
+          settingTabs.add(_TabInfo(tab, 'Screen and sound',
               Icons.desktop_windows_outlined, Icons.desktop_windows));
+          break;
+        case SettingsTabKey.tunnels:
+          settingTabs
+              .add(_TabInfo(tab, 'Tunnels', Icons.alt_route, Icons.alt_route));
           break;
         case SettingsTabKey.account:
           settingTabs.add(
@@ -237,6 +256,9 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
           break;
         case SettingsTabKey.display:
           children.add(const _Display());
+          break;
+        case SettingsTabKey.tunnels:
+          children.add(const _Tunnels());
           break;
         case SettingsTabKey.account:
           children.add(const _Account());
@@ -295,16 +317,44 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
           Expanded(
             child: Container(
               color: Theme.of(context).scaffoldBackgroundColor,
-              child: PageView(
-                controller: controller,
-                physics: NeverScrollableScrollPhysics(),
-                children: _children(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _sectionTitle(),
+                  Expanded(
+                    child: PageView(
+                      controller: controller,
+                      physics: NeverScrollableScrollPhysics(),
+                      children: _children(),
+                    ),
+                  ),
+                ],
               ),
             ),
           )
         ],
       ),
     );
+  }
+
+  /// Title of the selected section, over the centered cards.
+  Widget _sectionTitle() {
+    final tabs = _settingTabs();
+    return Obx(() {
+      _TabInfo? tab;
+      for (final t in tabs) {
+        if (t.key == selectedTab.value) tab = t;
+      }
+      return Center(
+        child: SizedBox(
+          width: _kCardFixedWidth,
+          child: Text(
+            translate(tab?.label ?? 'Settings'),
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+          ).marginOnly(left: _kCardLeftMargin, top: 18),
+        ),
+      );
+    });
   }
 
   Widget _header(BuildContext context) {
@@ -357,39 +407,45 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
   Widget _listItem({required _TabInfo tab}) {
     return Obx(() {
       bool selected = tab.key == selectedTab.value;
-      return SizedBox(
-        width: _kTabWidth,
-        height: _kTabHeight,
-        child: InkWell(
-          onTap: () {
-            if (selectedTab.value != tab.key) {
-              int index = DesktopSettingPage.tabKeys.indexOf(tab.key);
-              if (index == -1) {
-                return;
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+        child: Material(
+          color: selected ? const Color(0xFFCCFBF1) : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: () {
+              if (selectedTab.value != tab.key) {
+                int index = DesktopSettingPage.tabKeys.indexOf(tab.key);
+                if (index == -1) {
+                  return;
+                }
+                controller.jumpToPage(index);
               }
-              controller.jumpToPage(index);
-            }
-            selectedTab.value = tab.key;
-          },
-          child: Row(children: [
-            Container(
-              width: 4,
-              height: _kTabHeight * 0.7,
-              color: selected ? _accentColor : null,
+              selectedTab.value = tab.key;
+            },
+            child: SizedBox(
+              height: _kTabHeight * 0.8,
+              child: Row(children: [
+                Icon(
+                  selected ? tab.selected : tab.unselected,
+                  color: selected ? const Color(0xFF115E59) : null,
+                  size: 18,
+                ).marginOnly(left: 12, right: 10),
+                Expanded(
+                  child: Text(
+                    translate(tab.label),
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        color: selected ? const Color(0xFF115E59) : null,
+                        fontWeight:
+                            selected ? FontWeight.w600 : FontWeight.w400,
+                        fontSize: _kContentFontSize),
+                  ),
+                ),
+              ]),
             ),
-            Icon(
-              selected ? tab.selected : tab.unselected,
-              color: selected ? _accentColor : null,
-              size: 20,
-            ).marginOnly(left: 13, right: 10),
-            Text(
-              translate(tab.label),
-              style: TextStyle(
-                  color: selected ? _accentColor : null,
-                  fontWeight: FontWeight.w400,
-                  fontSize: _kContentFontSize),
-            ),
-          ]),
+          ),
         ),
       );
     });
@@ -1020,6 +1076,39 @@ enum _AccessMode {
   view,
 }
 
+/// Settings → Tunnels, locked like the Security section.
+class _Tunnels extends StatefulWidget {
+  const _Tunnels({Key? key}) : super(key: key);
+
+  @override
+  State<_Tunnels> createState() => _TunnelsState();
+}
+
+class _TunnelsState extends State<_Tunnels> {
+  bool locked = bind.mainIsInstalled();
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      child: Column(children: [
+        _lock(locked, 'Unlock Security Settings', () {
+          setState(() => locked = false);
+        }),
+        preventMouseKeyBuilder(
+          block: locked,
+          child: PolyDeskTunnelSettings(
+              enabled: !locked, cardWidth: _kCardFixedWidth),
+        ),
+        preventMouseKeyBuilder(
+          block: locked,
+          child: PolyDeskApiSettings(
+              enabled: !locked, cardWidth: _kCardFixedWidth),
+        ),
+      ]).marginOnly(bottom: _kListViewBottomMargin),
+    );
+  }
+}
+
 class _Safety extends StatefulWidget {
   const _Safety({Key? key}) : super(key: key);
 
@@ -1047,7 +1136,8 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
             preventMouseKeyBuilder(
               block: locked,
               child: Column(children: [
-                PolyDeskSecuritySection(enabled: !locked),
+                PolyDeskSecuritySection(
+                    enabled: !locked, cardWidth: _kCardFixedWidth),
                 permissions(context),
                 password(context),
                 _Card(title: '2FA', children: [tfa()]),
@@ -1276,9 +1366,6 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
             _OptionCheckBox(context, 'Enable camera', kOptionEnableCamera,
                 enabled: enabled, fakeValue: fakeValue),
             _OptionCheckBox(context, 'Enable terminal', kOptionEnableTerminal,
-                enabled: enabled, fakeValue: fakeValue),
-            _OptionCheckBox(
-                context, 'Enable TCP tunneling', kOptionEnableTunnel,
                 enabled: enabled, fakeValue: fakeValue),
             _OptionCheckBox(
                 context, 'Enable remote restart', kOptionEnableRemoteRestart,
@@ -1671,47 +1758,6 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
               onChanged(!hasIdWhitelist.value);
             }
           : null,
-    ).marginOnly(left: _kCheckBoxLeftMargin);
-  }
-
-  Widget operatorKeys() {
-    bool enabled = !locked;
-    RxBool on = operatorAuthEnabled().obs;
-    update() async {
-      on.value = operatorAuthEnabled();
-    }
-
-    onChanged(bool? checked) async {
-      changeOperatorKeys(callback: update);
-    }
-
-    return GestureDetector(
-      child: Tooltip(
-        message: translate('operator_keys_tip'),
-        child: Obx(() => Row(
-              children: [
-                Checkbox(value: on.value, onChanged: enabled ? onChanged : null)
-                    .marginOnly(right: 5),
-                Expanded(
-                    child: Text(
-                  translate('Operator keys'),
-                  style: TextStyle(color: disabledTextColor(context, enabled)),
-                ))
-              ],
-            )),
-      ),
-      onTap: enabled ? () => onChanged(!on.value) : null,
-    ).marginOnly(left: _kCheckBoxLeftMargin);
-  }
-
-  Widget operatorKey() {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: TextButton.icon(
-        icon: const Icon(Icons.vpn_key_outlined, size: 18),
-        label: Text(translate('Operator key')),
-        onPressed: showOperatorKeyDialog,
-      ),
     ).marginOnly(left: _kCheckBoxLeftMargin);
   }
 
@@ -2758,11 +2804,18 @@ Widget _Card(
     required List<Widget> children,
     List<Widget>? title_suffix}) {
   return Row(
+    mainAxisAlignment: MainAxisAlignment.center,
     children: [
       Flexible(
         child: SizedBox(
           width: _kCardFixedWidth,
+          // PolyDesk (No. 42): the same card look as the Security section.
           child: Card(
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: const BorderSide(color: Color(0x140F172A)),
+            ),
             child: Column(
               children: [
                 Row(
@@ -2772,7 +2825,8 @@ Widget _Card(
                       translate(title),
                       textAlign: TextAlign.start,
                       style: const TextStyle(
-                        fontSize: _kTitleFontSize,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
                       ),
                     )),
                     ...?title_suffix
@@ -3139,6 +3193,7 @@ Widget _lock(
   return Offstage(
       offstage: !locked,
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Flexible(
             child: SizedBox(
