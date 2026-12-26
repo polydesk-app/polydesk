@@ -228,6 +228,9 @@ class _ConnectionPageState extends State<ConnectionPage>
 
   final _homeConnType = 'screen'.obs;
   final _homeApproval = false.obs;
+  // One instance: RecentPeersView reloads the recent peers in every build,
+  // and that reload makes the autocomplete loader rebuild this page.
+  late final Widget _homeRecentPeers = RecentPeersView();
 
   @override
   void initState() {
@@ -835,7 +838,7 @@ class _ConnectionPageState extends State<ConnectionPage>
                                 child: Text(translate('All devices'))),
                         ]),
                         const SizedBox(height: 8),
-                        Expanded(child: RecentPeersView()),
+                        Expanded(child: _homeRecentPeers),
                       ],
                     );
                     if (widget.side == null) return recent;
