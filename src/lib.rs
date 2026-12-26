@@ -70,6 +70,8 @@ mod ui_cm_interface;
 mod incoming_journal;
 #[cfg(feature = "flutter")]
 mod polydesk_api;
+#[cfg(all(windows, not(test)))]
+mod polydesk_diag;
 mod ui_interface;
 mod ui_session_interface;
 
