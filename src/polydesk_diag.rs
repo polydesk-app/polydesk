@@ -195,8 +195,8 @@ const MB: usize = 1024 * 1024;
 struct Stats {
     private_mb: usize,
     working_set_mb: usize,
-    rust_live_mb: usize,
-    rust_peak_mb: usize,
+    rust_live_kb: usize,
+    rust_peak_kb: usize,
     handles: u32,
     threads: usize,
     cpu_seconds: f64,
@@ -248,8 +248,8 @@ fn stats() -> Stats {
         Stats {
             private_mb: mem.PrivateUsage / MB,
             working_set_mb: mem.WorkingSetSize / MB,
-            rust_live_mb: LIVE.load(Relaxed).max(0) as usize / MB,
-            rust_peak_mb: PEAK.load(Relaxed).max(0) as usize / MB,
+            rust_live_kb: LIVE.load(Relaxed).max(0) as usize / 1024,
+            rust_peak_kb: PEAK.load(Relaxed).max(0) as usize / 1024,
             handles,
             threads: thread_count(),
             cpu_seconds: filetime_seconds(&kernel) + filetime_seconds(&user),
@@ -260,8 +260,8 @@ fn stats() -> Stats {
 fn stats_line() -> String {
     let s = stats();
     format!(
-        "polydesk-diag: private={}MB working_set={}MB rust_live={}MB rust_peak={}MB handles={} threads={} cpu={:.0}s",
-        s.private_mb, s.working_set_mb, s.rust_live_mb, s.rust_peak_mb, s.handles, s.threads, s.cpu_seconds
+        "polydesk-diag: private={}MB working_set={}MB rust_live={}KB rust_peak={}KB handles={} threads={} cpu={:.0}s",
+        s.private_mb, s.working_set_mb, s.rust_live_kb, s.rust_peak_kb, s.handles, s.threads, s.cpu_seconds
     )
 }
 
@@ -276,8 +276,8 @@ pub fn stats_json() -> String {
     serde_json::json!({
         "private_mb": s.private_mb,
         "working_set_mb": s.working_set_mb,
-        "rust_live_mb": s.rust_live_mb,
-        "rust_peak_mb": s.rust_peak_mb,
+        "rust_live_kb": s.rust_live_kb,
+        "rust_peak_kb": s.rust_peak_kb,
         "handles": s.handles,
         "threads": s.threads,
         "cpu_seconds": s.cpu_seconds.round(),
@@ -368,11 +368,12 @@ const SECRET_WORDS: [&str; 7] = ["password", "key", "token", "salt", "secret", "
 fn sanitize(text: &str) -> String {
     text.lines()
         .map(|line| {
-            let Some((name, _)) = line.split_once('=') else {
+            let Some((name, value)) = line.split_once('=') else {
                 return line.to_owned();
             };
             let lower = name.to_ascii_lowercase();
-            if SECRET_WORDS.iter().any(|w| lower.contains(w)) {
+            let flag = matches!(value.trim(), "true" | "false");
+            if !flag && SECRET_WORDS.iter().any(|w| lower.contains(w)) {
                 format!("{}= '<hidden>'", name)
             } else {
                 line.to_owned()
@@ -436,17 +437,17 @@ pub fn collect_report() -> Result<String, String> {
     }
     let _ = std::fs::write(dir.join("info.txt"), notes.join("\r\n"));
     let zip = dir.with_extension("zip");
+    // Compress-Archive in Windows PowerShell writes `\` into entry names, which
+    // other unzip tools take as part of the file name.
+    let script = "$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem; \
+        $src=$env:PD_REPORT_DIR; $z=[IO.Compression.ZipFile]::Open($env:PD_REPORT_ZIP,'Create'); \
+        try { Get-ChildItem -LiteralPath $src -Recurse -File | ForEach-Object { \
+        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, $_.FullName, \
+        $_.FullName.Substring($src.Length + 1).Replace('\\', '/')) | Out-Null } } finally { $z.Dispose() }";
     let zipped = std::process::Command::new("powershell")
-        .args([
-            "-NoProfile",
-            "-NonInteractive",
-            "-Command",
-            "Compress-Archive",
-        ])
-        .arg("-Path")
-        .arg(dir.join("*"))
-        .arg("-DestinationPath")
-        .arg(&zip)
+        .args(["-NoProfile", "-NonInteractive", "-Command", script])
+        .env("PD_REPORT_DIR", &dir)
+        .env("PD_REPORT_ZIP", &zip)
         .creation_flags(CREATE_NO_WINDOW)
         .status()
         .map_or(false, |s| s.success())
@@ -465,11 +466,12 @@ mod tests {
 
     #[test]
     fn sanitize_hides_secret_values_only() {
-        let text = "[options]\npassword = 'abc'\ncustom-rendezvous-server = '1.2.3.4'\nkey = 'XYZ'\npolydesk-api-token = 't'\nid = '123'";
+        let text = "[options]\npassword = 'abc'\ncustom-rendezvous-server = '1.2.3.4'\nkey = 'XYZ'\npolydesk-api-token = 't'\nid = '123'\nkey_confirmed = true";
         let out = sanitize(text);
         assert!(!out.contains("abc") && !out.contains("XYZ") && !out.contains("'t'"));
         assert!(out.contains("custom-rendezvous-server = '1.2.3.4'"));
         assert!(out.contains("id = '123'"));
+        assert!(out.contains("key_confirmed = true"));
         assert!(out.contains("[options]"));
     }
 }
