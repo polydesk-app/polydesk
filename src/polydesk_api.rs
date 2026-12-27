@@ -168,6 +168,8 @@ fn route(method: &str, path: &str, auth: &str) -> (&'static str, String) {
         }
         "/api/v1/sessions" => crate::incoming_journal::sessions_json(),
         "/api/v1/journal" => crate::incoming_journal::journal_json(200),
+        #[cfg(windows)]
+        "/api/v1/stats" => crate::polydesk_diag::stats_json(),
         _ => return ("404 Not Found", r#"{"error":"not found"}"#.to_owned()),
     };
     ("200 OK", body)

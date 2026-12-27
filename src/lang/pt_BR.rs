@@ -954,5 +954,10 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Show", "Mostrar"),
         ("New token", "Novo token"),
         ("polydesk_api_tip", "Somente leitura, somente deste computador (127.0.0.1). Solicitações com Authorization: Bearer <token>: /api/v1/id, /devices, /tunnels, /sessions, /journal."),
+        ("Debug mode", "Modo de depuração"),
+        ("Collect report", "Gerar relatório"),
+        ("polydesk_debug_tip", "Uma vez por minuto o registro grava memória, tempo de CPU e contadores de eventos frequentes. O relatório reúne registros e configurações (sem senhas e chaves) na Área de Trabalho."),
+        ("polydesk_report_saved", "Relatório salvo: {}"),
+        ("polydesk_report_failed", "Não foi possível gerar o relatório: {}"),
     ].iter().cloned().collect();
 }

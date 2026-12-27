@@ -954,5 +954,10 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Show", "Mostra"),
         ("New token", "Testimoni nou"),
         ("polydesk_api_tip", "Només lectura, només des d'aquest ordinador (127.0.0.1). Sol·licituds amb Authorization: Bearer <token>: /api/v1/id, /devices, /tunnels, /sessions, /journal."),
+        ("Debug mode", "Mode de depuració"),
+        ("Collect report", "Crea un informe"),
+        ("polydesk_debug_tip", "Un cop per minut el registre desa la memòria, el temps de CPU i els comptadors d'esdeveniments freqüents. L'informe recull els registres i la configuració (sense contrasenyes ni claus) a l'escriptori."),
+        ("polydesk_report_saved", "Informe desat: {}"),
+        ("polydesk_report_failed", "No s'ha pogut crear l'informe: {}"),
     ].iter().cloned().collect();
 }

@@ -954,5 +954,10 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Show", "Εμφάνιση"),
         ("New token", "Νέο διακριτικό"),
         ("polydesk_api_tip", "Μόνο ανάγνωση, μόνο από αυτόν τον υπολογιστή (127.0.0.1). Αιτήματα με Authorization: Bearer <token>: /api/v1/id, /devices, /tunnels, /sessions, /journal."),
+        ("Debug mode", "Λειτουργία εντοπισμού σφαλμάτων"),
+        ("Collect report", "Δημιουργία αναφοράς"),
+        ("polydesk_debug_tip", "Μία φορά το λεπτό καταγράφονται η μνήμη, ο χρόνος CPU και οι μετρητές συχνών συμβάντων. Η αναφορά συγκεντρώνει αρχεία καταγραφής και ρυθμίσεις (χωρίς κωδικούς και κλειδιά) στην επιφάνεια εργασίας."),
+        ("polydesk_report_saved", "Η αναφορά αποθηκεύτηκε: {}"),
+        ("polydesk_report_failed", "Δεν ήταν δυνατή η δημιουργία της αναφοράς: {}"),
     ].iter().cloned().collect();
 }

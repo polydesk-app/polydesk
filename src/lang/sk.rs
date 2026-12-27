@@ -954,5 +954,10 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Show", "Zobraziť"),
         ("New token", "Nový token"),
         ("polydesk_api_tip", "Len čítanie, len z tohto počítača (127.0.0.1). Požiadavky s hlavičkou Authorization: Bearer <token>: /api/v1/id, /devices, /tunnels, /sessions, /journal."),
+        ("Debug mode", "Režim ladenia"),
+        ("Collect report", "Vytvoriť správu"),
+        ("polydesk_debug_tip", "Raz za minútu sa do protokolu zapisuje pamäť, čas procesora a počty častých udalostí. Správa zhromaždí protokoly a nastavenia (bez hesiel a kľúčov) na plochu."),
+        ("polydesk_report_saved", "Správa uložená: {}"),
+        ("polydesk_report_failed", "Správu sa nepodarilo vytvoriť: {}"),
     ].iter().cloned().collect();
 }

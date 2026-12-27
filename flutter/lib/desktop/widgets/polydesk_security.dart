@@ -523,3 +523,75 @@ class _PolyDeskApiSettingsState extends State<PolyDeskApiSettings> {
     );
   }
 }
+
+/// Settings → General: debug mode and the report for support (No. 50).
+class PolyDeskDebugSettings extends StatefulWidget {
+  final double cardWidth;
+  const PolyDeskDebugSettings({Key? key, required this.cardWidth})
+      : super(key: key);
+
+  @override
+  State<PolyDeskDebugSettings> createState() => _PolyDeskDebugSettingsState();
+}
+
+class _PolyDeskDebugSettingsState extends State<PolyDeskDebugSettings> {
+  static const _kDebug = 'polydesk-debug';
+  bool on = bind.mainGetLocalOption(key: _kDebug) == 'Y';
+  bool busy = false;
+
+  Future<void> _report() async {
+    setState(() => busy = true);
+    final r = await bind.mainPolydeskDebugReport();
+    if (!mounted) return;
+    setState(() => busy = false);
+    if (r.startsWith('error:')) {
+      showToast(translate('polydesk_report_failed')
+          .replaceAll('{}', r.substring(6).trim()));
+    } else {
+      showToast(translate('polydesk_report_saved').replaceAll('{}', r));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final small = Theme.of(context).textTheme.bodySmall;
+    return Center(
+      child: Container(
+        width: widget.cardWidth - 15,
+        margin: const EdgeInsets.only(top: 15, left: 15),
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardColor,
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: const [BoxShadow(color: Color(0x140F172A), blurRadius: 3)],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(translate('Debug mode'),
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 12),
+            Row(children: [
+              Switch(
+                value: on,
+                onChanged: (v) async {
+                  setState(() => on = v);
+                  await bind.mainSetLocalOption(
+                      key: _kDebug, value: v ? 'Y' : '');
+                },
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: Text(translate('Enable'))),
+              ElevatedButton(
+                onPressed: busy ? null : _report,
+                child: Text(translate('Collect report')),
+              ),
+            ]),
+            Text(translate('polydesk_debug_tip'), style: small),
+          ],
+        ),
+      ),
+    );
+  }
+}

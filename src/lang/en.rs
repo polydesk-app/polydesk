@@ -324,5 +324,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("polydesk_key_list_fixed", "The operator list is set by the administrator and cannot be changed."),
         ("polydesk_key_admin_only", "Only a Windows administrator can allow this."),
         ("polydesk_api_tip", "Read only, from this computer only (127.0.0.1). Requests with Authorization: Bearer <token>: /api/v1/id, /devices, /tunnels, /sessions, /journal."),
+        ("polydesk_debug_tip", "Once a minute the log records memory, CPU time and counts of frequent events. The report collects logs and settings (without passwords and keys) on the desktop."),
+        ("polydesk_report_saved", "Report saved: {}"),
+        ("polydesk_report_failed", "Could not collect the report: {}"),
     ].iter().cloned().collect();
 }

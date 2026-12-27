@@ -207,6 +207,10 @@ class RustdeskImpl {
     return '';
   }
 
+  Future<String> mainPolydeskDebugReport({dynamic hint}) {
+    return Future.value('error: not supported');
+  }
+
   bool cmPolydeskUserIsAdmin({dynamic hint}) {
     return false;
   }

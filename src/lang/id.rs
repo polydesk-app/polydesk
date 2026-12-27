@@ -954,5 +954,10 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Show", "Tampilkan"),
         ("New token", "Token baru"),
         ("polydesk_api_tip", "Hanya baca, hanya dari komputer ini (127.0.0.1). Permintaan dengan Authorization: Bearer <token>: /api/v1/id, /devices, /tunnels, /sessions, /journal."),
+        ("Debug mode", "Mode debug"),
+        ("Collect report", "Buat laporan"),
+        ("polydesk_debug_tip", "Setiap menit log mencatat memori, waktu CPU, dan penghitung peristiwa yang sering terjadi. Laporan mengumpulkan log dan pengaturan (tanpa kata sandi dan kunci) di Desktop."),
+        ("polydesk_report_saved", "Laporan disimpan: {}"),
+        ("polydesk_report_failed", "Tidak dapat membuat laporan: {}"),
     ].iter().cloned().collect();
 }

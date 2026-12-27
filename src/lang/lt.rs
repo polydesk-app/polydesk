@@ -954,5 +954,10 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Show", "Rodyti"),
         ("New token", "Naujas prieigos raktas"),
         ("polydesk_api_tip", "Tik skaitymas, tik iš šio kompiuterio (127.0.0.1). Užklausos su antrašte Authorization: Bearer <token>: /api/v1/id, /devices, /tunnels, /sessions, /journal."),
+        ("Debug mode", "Derinimo režimas"),
+        ("Collect report", "Sudaryti ataskaitą"),
+        ("polydesk_debug_tip", "Kartą per minutę į žurnalą įrašoma atmintis, procesoriaus laikas ir dažnų įvykių skaitikliai. Ataskaita surenka žurnalus ir nustatymus (be slaptažodžių ir raktų) į darbalaukį."),
+        ("polydesk_report_saved", "Ataskaita išsaugota: {}"),
+        ("polydesk_report_failed", "Nepavyko sudaryti ataskaitos: {}"),
     ].iter().cloned().collect();
 }

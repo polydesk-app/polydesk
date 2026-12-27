@@ -1209,6 +1209,15 @@ pub fn main_polydesk_api_token(renew: bool) -> SyncReturn<String> {
     })
 }
 
+/// PolyDesk (No. 50): logs and settings without secrets on the desktop.
+/// Returns the path, or `error: …`.
+pub fn main_polydesk_debug_report() -> String {
+    #[cfg(windows)]
+    return crate::polydesk_diag::collect_report().unwrap_or_else(|e| format!("error: {e}"));
+    #[cfg(not(windows))]
+    return "error: not supported".to_owned();
+}
+
 pub fn main_get_incoming_sessions() -> SyncReturn<String> {
     SyncReturn(crate::incoming_journal::sessions_json())
 }
@@ -1615,6 +1624,8 @@ fn load_recent_peers(
 }
 
 pub fn main_load_recent_peers() {
+    #[cfg(windows)]
+    crate::polydesk_diag::count(crate::polydesk_diag::Event::LoadRecentPeers);
     let push_to_flutter = |peers, ids| {
         let mut data = HashMap::from([("name", "load_recent_peers".to_owned()), ("peers", peers)]);
         if let Some(ids) = ids {
@@ -1685,6 +1696,8 @@ pub fn main_load_recent_peers_for_ab(filter: String) -> String {
 }
 
 pub fn main_load_fav_peers() {
+    #[cfg(windows)]
+    crate::polydesk_diag::count(crate::polydesk_diag::Event::LoadFavPeers);
     let push_to_flutter = |peers| {
         let data = HashMap::from([("name", "load_fav_peers".to_owned()), ("peers", peers)]);
         let _res = flutter::push_global_event(
@@ -1727,6 +1740,8 @@ pub fn main_load_fav_peers() {
 }
 
 pub fn main_load_lan_peers() {
+    #[cfg(windows)]
+    crate::polydesk_diag::count(crate::polydesk_diag::Event::LoadLanPeers);
     let data = HashMap::from([
         ("name", "load_lan_peers".to_owned()),
         (
@@ -2483,6 +2498,8 @@ pub fn session_register_gpu_texture(
 }
 
 pub fn query_onlines(ids: Vec<String>) {
+    #[cfg(windows)]
+    crate::polydesk_diag::count(crate::polydesk_diag::Event::QueryOnlines);
     let _ = flutter::async_tasks::query_onlines(ids);
 }
 

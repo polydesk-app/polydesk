@@ -954,5 +954,10 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Show", "ჩვენება"),
         ("New token", "ახალი ტოკენი"),
         ("polydesk_api_tip", "მხოლოდ წაკითხვა, მხოლოდ ამ კომპიუტერიდან (127.0.0.1). მოთხოვნები სათაურით Authorization: Bearer <token>: /api/v1/id, /devices, /tunnels, /sessions, /journal."),
+        ("Debug mode", "გამართვის რეჟიმი"),
+        ("Collect report", "ანგარიშის შეგროვება"),
+        ("polydesk_debug_tip", "წუთში ერთხელ ჟურნალში იწერება მეხსიერება, პროცესორის დრო და ხშირი მოვლენების მთვლელები. ანგარიში აგროვებს ჟურნალებს და პარამეტრებს (პაროლებისა და გასაღებების გარეშე) სამუშაო მაგიდაზე."),
+        ("polydesk_report_saved", "ანგარიში შენახულია: {}"),
+        ("polydesk_report_failed", "ანგარიშის შეგროვება ვერ მოხერხდა: {}"),
     ].iter().cloned().collect();
 }

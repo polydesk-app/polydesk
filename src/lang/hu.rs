@@ -954,5 +954,10 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Show", "Megjelenítés"),
         ("New token", "Új token"),
         ("polydesk_api_tip", "Csak olvasás, csak erről a számítógépről (127.0.0.1). Kérések Authorization: Bearer <token> fejléccel: /api/v1/id, /devices, /tunnels, /sessions, /journal."),
+        ("Debug mode", "Hibakereső mód"),
+        ("Collect report", "Jelentés készítése"),
+        ("polydesk_debug_tip", "Percenként naplózza a memóriát, a processzoridőt és a gyakori események számát. A jelentés a naplókat és a beállításokat (jelszavak és kulcsok nélkül) az asztalra gyűjti."),
+        ("polydesk_report_saved", "Jelentés mentve: {}"),
+        ("polydesk_report_failed", "Nem sikerült elkészíteni a jelentést: {}"),
     ].iter().cloned().collect();
 }

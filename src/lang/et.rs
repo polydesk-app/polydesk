@@ -954,5 +954,10 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Show", "Näita"),
         ("New token", "Uus tõend"),
         ("polydesk_api_tip", "Ainult lugemine, ainult sellest arvutist (127.0.0.1). Päringud päisega Authorization: Bearer <token>: /api/v1/id, /devices, /tunnels, /sessions, /journal."),
+        ("Debug mode", "Silumisrežiim"),
+        ("Collect report", "Koosta aruanne"),
+        ("polydesk_debug_tip", "Kord minutis logitakse mälu, protsessoriaeg ja sagedaste sündmuste loendurid. Aruanne kogub logid ja seaded (ilma paroolide ja võtmeteta) töölauale."),
+        ("polydesk_report_saved", "Aruanne salvestatud: {}"),
+        ("polydesk_report_failed", "Aruannet ei õnnestunud koostada: {}"),
     ].iter().cloned().collect();
 }

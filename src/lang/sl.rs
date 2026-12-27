@@ -954,5 +954,10 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Show", "Pokaži"),
         ("New token", "Nov žeton"),
         ("polydesk_api_tip", "Samo branje, samo s tega računalnika (127.0.0.1). Zahteve z glavo Authorization: Bearer <token>: /api/v1/id, /devices, /tunnels, /sessions, /journal."),
+        ("Debug mode", "Način razhroščevanja"),
+        ("Collect report", "Ustvari poročilo"),
+        ("polydesk_debug_tip", "Enkrat na minuto se v dnevnik zapišejo pomnilnik, procesorski čas in števci pogostih dogodkov. Poročilo zbere dnevnike in nastavitve (brez gesel in ključev) na namizju."),
+        ("polydesk_report_saved", "Poročilo shranjeno: {}"),
+        ("polydesk_report_failed", "Poročila ni bilo mogoče ustvariti: {}"),
     ].iter().cloned().collect();
 }
