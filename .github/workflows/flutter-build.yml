@@ -471,6 +471,16 @@ jobs:
           name: ${{ matrix.job.arch == 'aarch64' && 'topmostwindow-artifacts-ARM64' || 'topmostwindow-artifacts-x64' }}
           path: "./rustdesk"
 
+      - name: Build polydesk-mcp
+        # PolyDesk (No. 51): MCP server for AI assistants, ships next to polydesk.exe.
+        if: matrix.job.arch == 'x86_64'
+        shell: bash
+        run: |
+          cd tools/polydesk-mcp
+          cargo test --locked --release
+          cargo build --locked --release
+          cp target/release/polydesk-mcp.exe ../../rustdesk/
+
       - name: Upload PolyDesk test build
         if: env.UPLOAD_ARTIFACT != 'true' && matrix.job.arch == 'x86_64'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
