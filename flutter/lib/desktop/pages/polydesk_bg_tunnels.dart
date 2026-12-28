@@ -154,16 +154,14 @@ class PolyDeskBgTunnels {
     final type = '${evt['type'] ?? ''}';
     final title = '${evt['title'] ?? ''}';
     final text = '${evt['text'] ?? ''}';
-    if (type.contains('password')) {
-      // Tunnels go by the operator key only; a password prompt means the
-      // device does not take this computer's key.
+    // An empty password always shows `input-password` on the way to the
+    // operator key login, so only a refused login means the key is not taken.
+    // The listener stays: the next connection tries again.
+    if (type == 're-input-password') {
       for (final t in d.rules.values) {
-        final key = _key(t.id, t.localPort);
-        _wanted.remove(key);
-        _errors[key] = translate('polydesk_tunnel_needs_key');
+        _errors[_key(t.id, t.localPort)] =
+            translate('polydesk_tunnel_needs_key');
       }
-      d.rules.clear();
-      _close(d);
       _changed();
       return;
     }

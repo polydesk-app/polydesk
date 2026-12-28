@@ -224,7 +224,8 @@ class PolyDeskAiTerminal {
         break;
       case 'msgbox':
         final type = '${evt['type'] ?? ''}';
-        if (type.contains('password')) {
+        // `input-password` is shown on the way to every operator key login.
+        if (type == 're-input-password' || type.startsWith('terminal-admin-login')) {
           _fail('The device asks for a password: no operator key with the terminal right');
         } else if (type.contains('error')) {
           _fail('${evt['title'] ?? ''}: ${evt['text'] ?? ''}');
