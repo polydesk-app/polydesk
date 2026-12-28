@@ -482,15 +482,16 @@ jobs:
           cp target/release/polydesk-mcp.exe ../../rustdesk/
 
       - name: Pack PolyDesk test build
-        # PolyDesk: one archive with the program (polydesk-mcp.exe included) and its symbols.
+        # PolyDesk: one flat archive, the program (polydesk-mcp.exe included) with its symbols.
         if: env.UPLOAD_ARTIFACT != 'true' && matrix.job.arch == 'x86_64'
         shell: bash
+        env:
+          PD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          mkdir -p dist/symbols
-          cp -r rustdesk dist/PolyDesk
-          cp target/release/librustdesk.pdb dist/symbols/ || echo "::warning::librustdesk.pdb not found"
-          printf 'PolyDesk test build\r\ncommit: %s\r\nrun: %s\r\n\r\nPolyDesk\\  - the program, start polydesk.exe\r\nsymbols\\   - librustdesk.pdb for crash stacks, not needed to run\r\n' \
-            "${GITHUB_SHA::7}" "${{ github.run_id }}" > dist/README.txt
+          cp -r rustdesk dist
+          cp target/release/librustdesk.pdb dist/ || echo "::warning::librustdesk.pdb not found"
+          printf 'PolyDesk test build\r\ncommit: %s\r\nrun: %s\r\n\r\nStart polydesk.exe. librustdesk.pdb is for crash stacks, not needed to run.\r\n' \
+            "${PD_COMMIT::7}" "${{ github.run_id }}" > dist/README.txt
 
       - name: Upload PolyDesk test build
         if: env.UPLOAD_ARTIFACT != 'true' && matrix.job.arch == 'x86_64'
