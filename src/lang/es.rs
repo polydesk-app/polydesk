@@ -959,5 +959,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("polydesk_debug_tip", "Una vez por minuto el registro guarda la memoria, el tiempo de CPU y los contadores de eventos frecuentes. El informe reúne los registros y la configuración (sin contraseñas ni claves) en el Escritorio."),
         ("polydesk_report_saved", "Informe guardado: {}"),
         ("polydesk_report_failed", "No se pudo generar el informe: {}"),
+        ("Connect to Claude Desktop", "Conectar con Claude Desktop"),
+        ("polydesk_mcp_connected", "Conectado. Reinicie Claude Desktop. Configuración: {}"),
+        ("polydesk_mcp_failed", "No se pudo conectar: {}"),
     ].iter().cloned().collect();
 }

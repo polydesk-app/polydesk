@@ -959,5 +959,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("polydesk_debug_tip", "Jednom u minuti u zapisnik se upisuju memorija, procesorsko vrijeme i brojači čestih događaja. Izvješće skuplja zapisnike i postavke (bez lozinki i ključeva) na radnu površinu."),
         ("polydesk_report_saved", "Izvješće spremljeno: {}"),
         ("polydesk_report_failed", "Izvješće nije moguće izraditi: {}"),
+        ("Connect to Claude Desktop", "Poveži s Claude Desktop"),
+        ("polydesk_mcp_connected", "Povezano. Ponovno pokrenite Claude Desktop. Postavke: {}"),
+        ("polydesk_mcp_failed", "Povezivanje nije uspjelo: {}"),
     ].iter().cloned().collect();
 }

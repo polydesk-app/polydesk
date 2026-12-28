@@ -207,6 +207,10 @@ class RustdeskImpl {
     return '';
   }
 
+  Future<String> mainPolydeskMcpConnect({dynamic hint}) {
+    return Future.value('error: not supported');
+  }
+
   Future<String> mainPolydeskDebugReport({dynamic hint}) {
     return Future.value('error: not supported');
   }

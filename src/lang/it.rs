@@ -959,5 +959,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("polydesk_debug_tip", ""),
         ("polydesk_report_saved", ""),
         ("polydesk_report_failed", ""),
+        ("Connect to Claude Desktop", ""),
+        ("polydesk_mcp_connected", ""),
+        ("polydesk_mcp_failed", ""),
    ].iter().cloned().collect();
 }

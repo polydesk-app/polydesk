@@ -959,5 +959,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("polydesk_debug_tip", "Kartą per minutę į žurnalą įrašoma atmintis, procesoriaus laikas ir dažnų įvykių skaitikliai. Ataskaita surenka žurnalus ir nustatymus (be slaptažodžių ir raktų) į darbalaukį."),
         ("polydesk_report_saved", "Ataskaita išsaugota: {}"),
         ("polydesk_report_failed", "Nepavyko sudaryti ataskaitos: {}"),
+        ("Connect to Claude Desktop", "Prijungti prie Claude Desktop"),
+        ("polydesk_mcp_connected", "Prijungta. Paleiskite Claude Desktop iš naujo. Nustatymai: {}"),
+        ("polydesk_mcp_failed", "Nepavyko prijungti: {}"),
     ].iter().cloned().collect();
 }

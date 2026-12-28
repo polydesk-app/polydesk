@@ -17,6 +17,9 @@ use std::{
 pub const OPTION_ENABLED: &str = "polydesk-api";
 pub const OPTION_PORT: &str = "polydesk-api-port";
 pub const OPTION_TOKEN: &str = "polydesk-api-token";
+// Path of polydesk-mcp.exe next to the running PolyDesk; the launcher copy that
+// Claude Desktop starts runs the one named here (No. 51).
+pub const OPTION_MCP_PATH: &str = "polydesk-mcp-path";
 const DEFAULT_PORT: u16 = 21190;
 const TUNNELS_OPTION: &str = "polydesk-tunnels";
 
@@ -54,6 +57,8 @@ pub fn new_token() -> String {
 /// Starts, restarts or stops the listener to match the settings. Called by the
 /// main window at start and after the settings change.
 pub fn apply() {
+    #[cfg(windows)]
+    record_mcp_path();
     let want = (LocalConfig::get_option(OPTION_ENABLED) == "Y").then(port);
     let Ok(mut running) = RUNNING.lock() else {
         return;
@@ -202,6 +207,76 @@ fn devices() -> String {
         })
         .collect();
     serde_json::Value::Array(list).to_string()
+}
+
+/// Remembers where polydesk-mcp.exe of this PolyDesk is.
+#[cfg(windows)]
+fn record_mcp_path() {
+    let Some(path) = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(|dir| dir.join("polydesk-mcp.exe")))
+        .filter(|p| p.is_file())
+    else {
+        return;
+    };
+    let path = path.to_string_lossy().into_owned();
+    if LocalConfig::get_option(OPTION_MCP_PATH) != path {
+        LocalConfig::set_option(OPTION_MCP_PATH.to_owned(), path);
+    }
+}
+
+/// Puts the launcher in %LOCALAPPDATA%\PolyDesk and adds it to Claude Desktop's
+/// settings, keeping everything else there. Returns the settings file.
+#[cfg(windows)]
+pub fn connect_claude_desktop() -> Result<String, String> {
+    use std::path::PathBuf;
+    record_mcp_path();
+    let src = LocalConfig::get_option(OPTION_MCP_PATH);
+    if src.is_empty() {
+        return Err("polydesk-mcp.exe is not next to polydesk.exe".to_owned());
+    }
+    let env_dir = |name: &str| {
+        std::env::var_os(name)
+            .map(PathBuf::from)
+            .ok_or_else(|| format!("{name} is not set"))
+    };
+    let dir = env_dir("LOCALAPPDATA")?.join(crate::common::get_app_name());
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let launcher = dir.join("polydesk-mcp.exe");
+    // Claude Desktop may be running the launcher now; the one already there
+    // starts the current polydesk-mcp.exe anyway.
+    if let Err(e) = std::fs::copy(&src, &launcher) {
+        if !launcher.is_file() {
+            return Err(e.to_string());
+        }
+    }
+    let config = env_dir("APPDATA")?
+        .join("Claude")
+        .join("claude_desktop_config.json");
+    let mut root = match std::fs::read_to_string(&config) {
+        Ok(text) if !text.trim().is_empty() => serde_json::from_str::<serde_json::Value>(&text)
+            .map_err(|e| format!("{}: {e}", config.display()))?,
+        _ => serde_json::json!({}),
+    };
+    let Some(obj) = root.as_object_mut() else {
+        return Err(format!("{}: not a JSON object", config.display()));
+    };
+    let servers = obj
+        .entry("mcpServers")
+        .or_insert_with(|| serde_json::json!({}));
+    let Some(servers) = servers.as_object_mut() else {
+        return Err(format!("{}: mcpServers is not an object", config.display()));
+    };
+    servers.insert(
+        "polydesk".to_owned(),
+        serde_json::json!({ "command": launcher.to_string_lossy() }),
+    );
+    if let Some(parent) = config.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let text = serde_json::to_string_pretty(&root).map_err(|e| e.to_string())?;
+    std::fs::write(&config, text).map_err(|e| e.to_string())?;
+    Ok(config.to_string_lossy().into_owned())
 }
 
 #[cfg(test)]

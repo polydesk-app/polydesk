@@ -959,5 +959,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("polydesk_debug_tip", "Percenként naplózza a memóriát, a processzoridőt és a gyakori események számát. A jelentés a naplókat és a beállításokat (jelszavak és kulcsok nélkül) az asztalra gyűjti."),
         ("polydesk_report_saved", "Jelentés mentve: {}"),
         ("polydesk_report_failed", "Nem sikerült elkészíteni a jelentést: {}"),
+        ("Connect to Claude Desktop", "Csatlakozás a Claude Desktophoz"),
+        ("polydesk_mcp_connected", "Csatlakoztatva. Indítsa újra a Claude Desktopot. Beállítások: {}"),
+        ("polydesk_mcp_failed", "Nem sikerült csatlakozni: {}"),
     ].iter().cloned().collect();
 }

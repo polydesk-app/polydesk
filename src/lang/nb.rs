@@ -959,5 +959,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("polydesk_debug_tip", "Én gang i minuttet logges minne, CPU-tid og tellere for hyppige hendelser. Rapporten samler logger og innstillinger (uten passord og nøkler) på skrivebordet."),
         ("polydesk_report_saved", "Rapport lagret: {}"),
         ("polydesk_report_failed", "Kunne ikke lage rapporten: {}"),
+        ("Connect to Claude Desktop", "Koble til Claude Desktop"),
+        ("polydesk_mcp_connected", "Tilkoblet. Start Claude Desktop på nytt. Innstillinger: {}"),
+        ("polydesk_mcp_failed", "Kunne ikke koble til: {}"),
     ].iter().cloned().collect();
 }

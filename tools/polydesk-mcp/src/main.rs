@@ -41,13 +41,42 @@ fn option(text: &str, name: &str) -> Option<String> {
             return None;
         }
         let v = v.trim();
-        let v = v
-            .strip_prefix('\'')
-            .and_then(|s| s.strip_suffix('\''))
-            .or_else(|| v.strip_prefix('"').and_then(|s| s.strip_suffix('"')))
-            .unwrap_or(v);
+        if let Some(literal) = v.strip_prefix('\'').and_then(|s| s.strip_suffix('\'')) {
+            return Some(literal.to_owned());
+        }
+        if let Some(basic) = v.strip_prefix('"').and_then(|s| s.strip_suffix('"')) {
+            return Some(basic.replace("\\\"", "\"").replace("\\\\", "\\"));
+        }
         Some(v.to_owned())
     })
+}
+
+/// With PolyDesk's path to its own polydesk-mcp.exe recorded, a copy elsewhere
+/// (the launcher Claude Desktop starts) runs that one, so updates to PolyDesk
+/// reach the AI assistant without touching its settings. Returns its exit code.
+fn run_current() -> Option<i32> {
+    if std::env::var_os("POLYDESK_MCP_CHILD").is_some() {
+        return None;
+    }
+    let text = config_dir()
+        .and_then(|d| std::fs::read_to_string(d.join("PolyDesk_local.toml")).ok())?;
+    let target = PathBuf::from(option(&text, "polydesk-mcp-path")?);
+    let me = std::env::current_exe().ok()?;
+    let same = match (std::fs::canonicalize(&target), std::fs::canonicalize(&me)) {
+        (Ok(a), Ok(b)) => a == b,
+        _ => true,
+    };
+    if same {
+        return None;
+    }
+    let status = std::process::Command::new(&target)
+        .env("POLYDESK_MCP_CHILD", "1")
+        .stdin(std::process::Stdio::inherit())
+        .stdout(std::process::Stdio::inherit())
+        .stderr(std::process::Stdio::inherit())
+        .status()
+        .ok()?;
+    Some(status.code().unwrap_or(1))
 }
 
 fn parse_config(text: &str) -> ApiConfig {
@@ -187,6 +216,9 @@ fn handle(msg: &Value, get: &dyn Fn(&str) -> Result<(u16, String), String>) -> O
 }
 
 fn main() {
+    if let Some(code) = run_current() {
+        std::process::exit(code);
+    }
     let stdin = std::io::stdin();
     let mut out = std::io::stdout();
     for line in stdin.lock().lines() {
@@ -223,6 +255,8 @@ mod tests {
     #[test]
     fn reads_options_from_polydesk_local_toml() {
         let c = parse_config("[options]\npolydesk-api = 'Y'\npolydesk-api-port = '21191'\npolydesk-api-token = 'abc'\n");
+        assert_eq!(option("a = 'C:\\PD\\x.exe'", "a").as_deref(), Some("C:\\PD\\x.exe"));
+        assert_eq!(option("a = \"C:\\\\PD\\\\x.exe\"", "a").as_deref(), Some("C:\\PD\\x.exe"));
         assert!(c.enabled);
         assert_eq!(c.port, 21191);
         assert_eq!(c.token, "abc");

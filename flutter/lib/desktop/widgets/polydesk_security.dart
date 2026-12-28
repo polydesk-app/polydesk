@@ -485,6 +485,23 @@ class _PolyDeskApiSettingsState extends State<PolyDeskApiSettings> {
               ),
             ]),
             Text(translate('polydesk_api_tip'), style: small),
+            if (on && isWindows) ...[
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.smart_toy_outlined, size: 18),
+                label: Text(translate('Connect to Claude Desktop')),
+                onPressed: !widget.enabled
+                    ? null
+                    : () async {
+                        final r = await bind.mainPolydeskMcpConnect();
+                        showToast(r.startsWith('error: ')
+                            ? translate('polydesk_mcp_failed')
+                                .replaceAll('{}', r.substring(7))
+                            : translate('polydesk_mcp_connected')
+                                .replaceAll('{}', r));
+                      },
+              ),
+            ],
             if (on && token.isNotEmpty) ...[
               const SizedBox(height: 10),
               Row(children: [

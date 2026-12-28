@@ -959,5 +959,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("polydesk_debug_tip", "Minuturo erregistroan memoria, CPU denbora eta gertaera ohikoen kontagailuak idazten dira. Txostenak erregistroak eta ezarpenak (pasahitz eta gakorik gabe) mahaigainean biltzen ditu."),
         ("polydesk_report_saved", "Txostena gorde da: {}"),
         ("polydesk_report_failed", "Ezin izan da txostena sortu: {}"),
+        ("Connect to Claude Desktop", "Konektatu Claude Desktop-era"),
+        ("polydesk_mcp_connected", "Konektatuta. Berrabiarazi Claude Desktop. Ezarpenak: {}"),
+        ("polydesk_mcp_failed", "Ezin izan da konektatu: {}"),
     ].iter().cloned().collect();
 }

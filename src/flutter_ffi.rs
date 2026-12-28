@@ -1209,6 +1209,15 @@ pub fn main_polydesk_api_token(renew: bool) -> SyncReturn<String> {
     })
 }
 
+/// PolyDesk (No. 51): adds polydesk-mcp to Claude Desktop. Returns the
+/// settings file, or `error: …`.
+pub fn main_polydesk_mcp_connect() -> String {
+    #[cfg(windows)]
+    return crate::polydesk_api::connect_claude_desktop().unwrap_or_else(|e| format!("error: {e}"));
+    #[cfg(not(windows))]
+    return "error: not supported".to_owned();
+}
+
 /// PolyDesk (No. 50): logs and settings without secrets on the desktop.
 /// Returns the path, or `error: …`.
 pub fn main_polydesk_debug_report() -> String {
