@@ -15,6 +15,7 @@ import 'package:flutter_hbb/desktop/screen/desktop_view_camera_screen.dart';
 import 'package:flutter_hbb/desktop/screen/desktop_port_forward_screen.dart';
 import 'package:flutter_hbb/desktop/screen/desktop_remote_screen.dart';
 import 'package:flutter_hbb/desktop/screen/desktop_terminal_screen.dart';
+import 'package:flutter_hbb/desktop/pages/polydesk_chat_page.dart';
 import 'package:flutter_hbb/desktop/widgets/refresh_wrapper.dart';
 import 'package:flutter_hbb/models/state_model.dart';
 import 'package:flutter_hbb/utils/multi_window_manager.dart';
@@ -97,6 +98,13 @@ Future<void> main(List<String> args) async {
           argument,
           kAppTypeDesktopTerminal,
         );
+      case WindowType.Chat:
+        desktopType = DesktopType.polydeskChat;
+        runMultiWindow(
+          argument,
+          kAppTypeDesktopPolyDeskChat,
+        );
+        break;
       default:
         break;
     }
@@ -227,6 +235,9 @@ void runMultiWindow(
         params: argument,
       );
       break;
+    case kAppTypeDesktopPolyDeskChat:
+      widget = Scaffold(body: PolyDeskChatTabPage(params: argument));
+      break;
     default:
       // no such appType
       exit(0);
@@ -275,6 +286,9 @@ void runMultiWindow(
       break;
     case kAppTypeDesktopTerminal:
       await restoreWindowPosition(WindowType.Terminal, windowId: kWindowId!);
+      break;
+    case kAppTypeDesktopPolyDeskChat:
+      await restoreWindowPosition(WindowType.Chat, windowId: kWindowId!);
       break;
     default:
       // no such appType

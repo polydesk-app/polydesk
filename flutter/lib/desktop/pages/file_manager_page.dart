@@ -168,23 +168,83 @@ class _FileManagerPageState extends State<FileManagerPage>
       OverlayEntry(builder: (_) {
         return willPopScope(Scaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-          body: Row(
-            children: [
-              if (!isWeb)
-                Flexible(
-                    flex: 3,
-                    child: dropArea(FileManagerView(
-                        model.localController, _ffi, _mouseFocusScope))),
-              Flexible(
-                  flex: 3,
-                  child: dropArea(FileManagerView(
-                      model.remoteController, _ffi, _mouseFocusScope))),
-              Flexible(flex: 2, child: statusList())
-            ],
-          ),
+          body: Column(children: [
+            Expanded(
+              child: Row(
+                children: [
+                  if (!isWeb)
+                    Flexible(
+                        flex: 3,
+                        child: dropArea(FileManagerView(
+                            model.localController, _ffi, _mouseFocusScope))),
+                  Flexible(
+                      flex: 3,
+                      child: dropArea(FileManagerView(
+                          model.remoteController, _ffi, _mouseFocusScope))),
+                  Flexible(flex: 2, child: statusList())
+                ],
+              ),
+            ),
+            if (!isWeb) _tcButtonBar(context),
+          ]),
         ));
       })
     ]);
+  }
+
+  /// PolyDesk (No. 41): Total Commander style button bar.
+  Widget _tcButtonBar(BuildContext context) {
+    _FileManagerViewState? active() {
+      final views = tcViews[_ffi];
+      if (views == null) return null;
+      return views[tcActiveLocal[_ffi]?.value ?? true] ?? views.values.first;
+    }
+
+    Widget key(String k, String label, void Function(_FileManagerViewState v) f) {
+      return Expanded(
+        child: InkWell(
+          onTap: () {
+            final v = active();
+            if (v != null) {
+              f(v);
+              v.tcFocus();
+            }
+          },
+          child: Container(
+            height: 30,
+            alignment: Alignment.center,
+            margin: const EdgeInsets.symmetric(horizontal: 2),
+            decoration: BoxDecoration(
+              color: Theme.of(context).cardColor,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(
+                    text: '$k ',
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, color: MyTheme.accent)),
+                TextSpan(text: translate(label)),
+              ]),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+      child: Row(children: [
+        key('F5', 'Copy', (v) => v.tcCopy()),
+        key('F6', 'Rename', (v) => v.tcRename()),
+        key('F7', 'Create Folder', (v) => v.tcMkdir()),
+        key('F8', 'Delete', (v) => v.tcDelete()),
+        key('Ins', 'Mark', (v) => v.tcToggleSelect()),
+        key('Ctrl+R', 'Refresh', (v) => v.tcRefresh()),
+        key('Tab', 'Other panel', (v) => v._tcFocusOther()),
+      ]),
+    );
   }
 
   Widget dropArea(FileManagerView fileView) {
@@ -408,16 +468,20 @@ class _FileManagerPageState extends State<FileManagerPage>
       // ignore local
       return;
     }
-    final items = SelectedItems(isLocal: false);
+    // PolyDesk: dropped files are local files sent to the remote folder
+    // shown; as remote items the peer was asked for paths it does not have.
+    final items = SelectedItems(isLocal: true);
     for (var file in details.files) {
       final f = File(file.path);
+      final isDir = FileSystemEntity.isDirectorySync(f.path);
       items.add(Entry()
         ..path = file.path
         ..name = file.name
-        ..size = FileSystemEntity.isDirectorySync(f.path) ? 0 : f.lengthSync());
+        ..entryType = isDir ? 1 : 4
+        ..size = isDir ? 0 : f.lengthSync());
     }
-    final otherSideData = model.localController.directoryData();
-    model.remoteController.sendFiles(items, otherSideData);
+    final otherSideData = model.remoteController.directoryData();
+    model.localController.sendFiles(items, otherSideData);
   }
 }
 
@@ -431,6 +495,11 @@ class FileManagerView extends StatefulWidget {
   @override
   State<StatefulWidget> createState() => _FileManagerViewState();
 }
+
+/// PolyDesk (No. 41): the two panes of each file transfer session, so Tab and
+/// the bottom button bar can reach them; [tcActiveLocal] is the pane in use.
+final Map<FFI, Map<bool, _FileManagerViewState>> tcViews = {};
+final Map<FFI, RxBool> tcActiveLocal = {};
 
 class _FileManagerViewState extends State<FileManagerView> {
   final _locationStatus = LocationStatus.bread.obs;
@@ -465,11 +534,25 @@ class _FileManagerViewState extends State<FileManagerView> {
     super.initState();
     // register location listener
     _locationNode.addListener(onLocationFocusChanged);
-    controller.directory.listen((e) => breadCrumbScrollToEnd());
+    controller.directory.listen((e) {
+      breadCrumbScrollToEnd();
+      WidgetsBinding.instance.addPostFrameCallback((_) => _tcEnsureCursor());
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _tcEnsureCursor());
+    (tcViews[_ffi] ??= {})[isLocal] = this;
+    tcActiveLocal[_ffi] ??= true.obs;
+    _keyboardNode.addListener(() {
+      if (_keyboardNode.hasFocus) tcActiveLocal[_ffi]?.value = isLocal;
+    });
   }
 
   @override
   void dispose() {
+    if (tcViews[_ffi]?[isLocal] == this) tcViews[_ffi]!.remove(isLocal);
+    if (tcViews[_ffi]?.isEmpty ?? false) {
+      tcViews.remove(_ffi);
+      tcActiveLocal.remove(_ffi);
+    }
     _locationNode.removeListener(onLocationFocusChanged);
     _locationNode.dispose();
     _keyboardNode.dispose();
@@ -776,82 +859,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                     ),
                     MenuButton(
                       tooltip: translate('Create Folder'),
-                      onPressed: () {
-                        final name = TextEditingController();
-                        String? errorText;
-                        _ffi.dialogManager.show((setState, close, context) {
-                          name.addListener(() {
-                            if (errorText != null) {
-                              setState(() {
-                                errorText = null;
-                              });
-                            }
-                          });
-                          submit() {
-                            if (name.value.text.isNotEmpty) {
-                              if (!PathUtil.validName(name.value.text,
-                                  controller.options.value.isWindows)) {
-                                setState(() {
-                                  errorText = translate("Invalid folder name");
-                                });
-                                return;
-                              }
-                              controller.createDir(PathUtil.join(
-                                controller.directory.value.path,
-                                name.value.text,
-                                controller.options.value.isWindows,
-                              ));
-                              close();
-                            }
-                          }
-
-                          cancel() => close(false);
-                          return CustomAlertDialog(
-                            title: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                SvgPicture.asset("assets/folder_new.svg",
-                                    colorFilter: svgColor(MyTheme.accent)),
-                                Text(
-                                  translate("Create Folder"),
-                                ).paddingOnly(
-                                  left: 10,
-                                ),
-                              ],
-                            ),
-                            content: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                TextFormField(
-                                  decoration: InputDecoration(
-                                    labelText: translate(
-                                      "Please enter the folder name",
-                                    ),
-                                    errorText: errorText,
-                                  ),
-                                  controller: name,
-                                  autofocus: true,
-                                ).workaroundFreezeLinuxMint(),
-                              ],
-                            ),
-                            actions: [
-                              dialogButton(
-                                "Cancel",
-                                icon: Icon(Icons.close_rounded),
-                                onPressed: cancel,
-                                isOutline: true,
-                              ),
-                              dialogButton(
-                                "Ok",
-                                icon: Icon(Icons.done_rounded),
-                                onPressed: submit,
-                              ),
-                            ],
-                            onSubmit: submit,
-                            onCancel: cancel,
-                          );
-                        });
-                      },
+                      onPressed: _showCreateFolder,
                       child: SvgPicture.asset(
                         "assets/folder_new.svg",
                         colorFilter:
@@ -1017,6 +1025,141 @@ class _FileManagerViewState extends State<FileManagerView> {
         ],
       ),
     );
+  }
+
+  /// Create Folder dialog (toolbar button and F7).
+  void _showCreateFolder() {
+    final name = TextEditingController();
+    String? errorText;
+    _ffi.dialogManager.show((setState, close, context) {
+      name.addListener(() {
+        if (errorText != null) {
+          setState(() {
+            errorText = null;
+          });
+        }
+      });
+      submit() {
+        if (name.value.text.isNotEmpty) {
+          if (!PathUtil.validName(name.value.text,
+              controller.options.value.isWindows)) {
+            setState(() {
+              errorText = translate("Invalid folder name");
+            });
+            return;
+          }
+          controller.createDir(PathUtil.join(
+            controller.directory.value.path,
+            name.value.text,
+            controller.options.value.isWindows,
+          ));
+          close();
+        }
+      }
+
+      cancel() => close(false);
+      return CustomAlertDialog(
+        title: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SvgPicture.asset("assets/folder_new.svg",
+                colorFilter: svgColor(MyTheme.accent)),
+            Text(
+              translate("Create Folder"),
+            ).paddingOnly(
+              left: 10,
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextFormField(
+              decoration: InputDecoration(
+                labelText: translate(
+                  "Please enter the folder name",
+                ),
+                errorText: errorText,
+              ),
+              controller: name,
+              autofocus: true,
+            ).workaroundFreezeLinuxMint(),
+          ],
+        ),
+        actions: [
+          dialogButton(
+            "Cancel",
+            icon: Icon(Icons.close_rounded),
+            onPressed: cancel,
+            isOutline: true,
+          ),
+          dialogButton(
+            "Ok",
+            icon: Icon(Icons.done_rounded),
+            onPressed: submit,
+          ),
+        ],
+        onSubmit: submit,
+        onCancel: cancel,
+      );
+    });
+  }
+
+  // PolyDesk (No. 41): Total Commander style actions, shared by the keys and
+  // the button bar at the bottom of the window.
+  void tcCopy() {
+    if (!SelectedItems.valid(selectedItems.items)) return;
+    final otherSideData = controller.getOtherSideDirectoryData();
+    controller.sendFiles(selectedItems, otherSideData);
+    selectedItems.clear();
+  }
+
+  void tcRename() {
+    final items = selectedItems.items;
+    if (items.length != 1 || items.first.isDrive) return;
+    controller.renameAction(items.first, isLocal);
+  }
+
+  void tcMkdir() => _showCreateFolder();
+
+  Future<void> tcDelete() async {
+    if (!SelectedItems.valid(selectedItems.items)) return;
+    await controller.removeAction(selectedItems);
+    selectedItems.clear();
+  }
+
+  void tcRefresh() => controller.refresh();
+
+  void tcUp() {
+    controller.goToParentDirectory();
+    selectedItems.clear();
+  }
+
+  /// Ins: keep the current selection and add the next item (TC marking).
+  void tcToggleSelect() => _moveSelectionByKey(1, true);
+
+  void tcFocus() {
+    _keyboardNode.requestFocus();
+    _tcEnsureCursor();
+  }
+
+  /// PolyDesk (No. 41): like Total Commander, each pane always has a current
+  /// line: the first one when nothing in this folder is selected.
+  void _tcEnsureCursor() {
+    if (!mounted) return;
+    final entries = _filteredEntries();
+    if (selectedItems.items.any(entries.contains)) return;
+    for (final e in entries) {
+      if (!e.isDrive) {
+        selectedItems.items.assignAll([e]);
+        return;
+      }
+    }
+  }
+
+  void _tcFocusOther() {
+    final other = tcViews[_ffi]?[!isLocal];
+    other?.tcFocus();
   }
 
   Widget menu({bool isLocal = false}) {
@@ -1203,8 +1346,12 @@ class _FileManagerViewState extends State<FileManagerView> {
             padding: EdgeInsets.symmetric(vertical: 1),
             child: Obx(() => Container(
                 decoration: BoxDecoration(
+                  // PolyDesk (No. 41): the selection of the pane the keys
+                  // do not act on is shown faded.
                   color: selectedItems.items.contains(entry)
-                      ? MyTheme.button
+                      ? ((tcActiveLocal[_ffi]?.value ?? true) == isLocal
+                          ? MyTheme.button
+                          : MyTheme.button.withOpacity(0.35))
                       : Theme.of(context).cardColor,
                   borderRadius: BorderRadius.all(
                     Radius.circular(5.0),
@@ -1447,6 +1594,17 @@ class _FileManagerViewState extends State<FileManagerView> {
           _moveSelectionByKey(-all(), true),
       const SingleActivator(LogicalKeyboardKey.end, shift: true): () =>
           _moveSelectionByKey(all(), true),
+      // PolyDesk (No. 41): Total Commander keys.
+      const SingleActivator(LogicalKeyboardKey.f5): tcCopy,
+      const SingleActivator(LogicalKeyboardKey.f6): tcRename,
+      const SingleActivator(LogicalKeyboardKey.f2): tcRename,
+      const SingleActivator(LogicalKeyboardKey.f7): tcMkdir,
+      const SingleActivator(LogicalKeyboardKey.f8): tcDelete,
+      const SingleActivator(LogicalKeyboardKey.delete): tcDelete,
+      const SingleActivator(LogicalKeyboardKey.backspace): tcUp,
+      const SingleActivator(LogicalKeyboardKey.insert): tcToggleSelect,
+      const SingleActivator(LogicalKeyboardKey.keyR, control: true): tcRefresh,
+      const SingleActivator(LogicalKeyboardKey.tab): _tcFocusOther,
       const SingleActivator(LogicalKeyboardKey.enter): _openSelectedDirectory,
       const SingleActivator(LogicalKeyboardKey.numpadEnter):
           _openSelectedDirectory,

@@ -7,7 +7,7 @@ use hbb_common::{
     bytes::Bytes,
     log,
     timeout,
-    tokio::{self, net::TcpStream, sync::{mpsc, watch}},
+    tokio::{self, sync::{mpsc, watch}},
 };
 use base::message_proto::*;
 use std::{
@@ -194,7 +194,7 @@ async fn run_controlled_channel(
 ) {
     let mut pending: Vec<Bytes> = Vec::new();
     let mut pending_len = 0usize;
-    let connect = timeout(CONNECT_TIMEOUT_MS, TcpStream::connect(&addr));
+    let connect = timeout(CONNECT_TIMEOUT_MS, crate::polydesk_scan::connect_target(&addr));
     tokio::pin!(connect);
     let socket = loop {
         tokio::select! {

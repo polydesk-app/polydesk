@@ -389,6 +389,10 @@ jobs:
         run: echo "SODIUM_LIB_DIR=$VCPKG_ROOT/installed/${{ matrix.job.vcpkg-triplet }}/lib" >> "$GITHUB_ENV"
 
       - name: Build rustdesk
+        env:
+          # PolyDesk (No. 50): x64 keeps line tables in librustdesk.pdb (uploaded separately), so crash stacks have names.
+          CARGO_PROFILE_RELEASE_DEBUG: ${{ matrix.job.arch == 'x86_64' && 'line-tables-only' || 'false' }}
+          CARGO_PROFILE_RELEASE_STRIP: ${{ matrix.job.arch == 'x86_64' && 'none' || 'true' }}
         run: |
           # Windows: build RustDesk
           # --hwcodec is shared by all Windows targets; per-target extras (e.g. --vram) come from the matrix
@@ -467,12 +471,34 @@ jobs:
           name: ${{ matrix.job.arch == 'aarch64' && 'topmostwindow-artifacts-ARM64' || 'topmostwindow-artifacts-x64' }}
           path: "./rustdesk"
 
+      - name: Build polydesk-mcp
+        # PolyDesk (No. 51): MCP server for AI assistants, ships next to polydesk.exe.
+        if: matrix.job.arch == 'x86_64'
+        shell: bash
+        run: |
+          cd tools/polydesk-mcp
+          cargo test --locked --release
+          cargo build --locked --release
+          cp target/release/polydesk-mcp.exe ../../rustdesk/
+
+      - name: Pack PolyDesk test build
+        # PolyDesk: one flat archive, the program (polydesk-mcp.exe included) with its symbols.
+        if: env.UPLOAD_ARTIFACT != 'true' && matrix.job.arch == 'x86_64'
+        shell: bash
+        env:
+          PD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          cp -r rustdesk dist
+          cp target/release/librustdesk.pdb dist/ || echo "::warning::librustdesk.pdb not found"
+          printf 'PolyDesk test build\r\ncommit: %s\r\nrun: %s\r\n\r\nStart polydesk.exe. librustdesk.pdb is for crash stacks, not needed to run.\r\n' \
+            "${PD_COMMIT::7}" "${{ github.run_id }}" > dist/README.txt
+
       - name: Upload PolyDesk test build
         if: env.UPLOAD_ARTIFACT != 'true' && matrix.job.arch == 'x86_64'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: polydesk-windows-x64-test
-          path: rustdesk
+          path: dist
           retention-days: 7
 
       - name: Upload unsigned

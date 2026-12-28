@@ -126,6 +126,14 @@ pub fn on_remove(id: i32) {
     }
 }
 
+/// PolyDesk (No. 45): an event of an open session, such as a key request.
+pub fn note(id: i32, event: &str) {
+    let s = SESSIONS.lock().ok().and_then(|m| m.get(&id).cloned());
+    if let Some(s) = s {
+        append(&s, event, 0);
+    }
+}
+
 fn append(s: &Session, event: &str, duration: i64) {
     let entry = JournalEntry {
         time: now(),

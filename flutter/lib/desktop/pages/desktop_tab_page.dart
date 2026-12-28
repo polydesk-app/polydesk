@@ -12,6 +12,10 @@ import 'package:window_manager/window_manager.dart';
 
 import '../../common/shared_state.dart';
 
+/// Set by the PolyDesk main window, which shows settings as one of its
+/// sections instead of a separate tab.
+void Function(SettingsTabKey page)? polyDeskOpenSettings;
+
 class DesktopTabPage extends StatefulWidget {
   const DesktopTabPage({Key? key}) : super(key: key);
 
@@ -20,6 +24,14 @@ class DesktopTabPage extends StatefulWidget {
 
   static void onAddSetting(
       {SettingsTabKey initialPage = SettingsTabKey.general}) {
+    if (polyDeskOpenSettings != null) {
+      try {
+        // Back to the main window tab, where the settings section lives.
+        Get.find<DesktopTabController>().jumpTo(0);
+      } catch (_) {}
+      polyDeskOpenSettings!(initialPage);
+      return;
+    }
     try {
       DesktopTabController tabController = Get.find<DesktopTabController>();
       tabController.add(TabInfo(

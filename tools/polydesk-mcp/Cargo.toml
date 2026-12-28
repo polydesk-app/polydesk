@@ -1,0 +1,19 @@
+[package]
+name = "polydesk-mcp"
+version = "0.1.0"
+edition = "2021"
+description = "MCP server for PolyDesk: lets an AI assistant read this computer's PolyDesk state through the local API (No. 51)"
+license = "AGPL-3.0"
+
+# Standalone: not part of the PolyDesk workspace, so its lock file stays separate.
+[workspace]
+
+[dependencies]
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

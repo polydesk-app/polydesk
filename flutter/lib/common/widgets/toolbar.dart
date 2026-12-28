@@ -464,6 +464,19 @@ List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ffi) {
   }
 
   List<TTextMenu> v = [];
+  // PolyDesk (No. 45): ask the device to add this computer's operator key;
+  // its administrator answers in a dialog there, the reply comes as chat.
+  if (isDefaultConn && isDesktop) {
+    v.add(TTextMenu(
+        child: Text(translate('Request key access')),
+        onPressed: () {
+          final sent =
+              bind.sessionPolydeskRequestOperator(sessionId: sessionId);
+          showToast(translate(sent
+              ? 'polydesk_key_request_sent'
+              : 'polydesk_key_request_failed'));
+        }));
+  }
   // elevation
   if (isDefaultConn &&
       perms['keyboard'] != false &&

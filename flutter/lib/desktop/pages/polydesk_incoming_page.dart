@@ -31,6 +31,8 @@ String _loginLabel(String login) {
       return translate('Password');
     case 'approval':
       return translate('Approval');
+    case 'session':
+      return translate('Open session');
   }
   return '—';
 }

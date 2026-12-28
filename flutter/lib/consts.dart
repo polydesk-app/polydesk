@@ -60,6 +60,7 @@ const String kAppTypeDesktopFileTransfer = "file transfer";
 const String kAppTypeDesktopViewCamera = "view camera";
 const String kAppTypeDesktopPortForward = "port forward";
 const String kAppTypeDesktopTerminal = "terminal";
+const String kAppTypeDesktopPolyDeskChat = "polydesk chat";
 
 const String kWindowMainWindowOnTop = "main_window_on_top";
 const String kWindowRefreshCurrentUser = "refresh_current_user";
@@ -756,3 +757,7 @@ extension WindowsTargetExt on int {
 }
 
 const kCheckSoftwareUpdateFinish = 'check_software_update_finish';
+
+/// PolyDesk: main window asks a remote window to show the chat of a session.
+const String kPolyDeskWindowOpenChat = 'polydesk_open_chat';
+const String kWindowEventPolyDeskNewChat = 'polydesk_new_chat';

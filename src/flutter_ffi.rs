@@ -1164,6 +1164,75 @@ pub fn main_get_operator_request_code() -> String {
     })
 }
 
+/// PolyDesk (No. 45): sends this computer's operator request code to the
+/// device of the session; false when there is no key and none can be made.
+pub fn session_polydesk_request_operator(session_id: SessionID) -> SyncReturn<bool> {
+    let Some(session) = sessions::get_session_by_session_id(&session_id) else {
+        return SyncReturn(false);
+    };
+    match crate::operator_auth::operator_request_code() {
+        Ok(code) => {
+            session.polydesk_request_operator(code);
+            SyncReturn(true)
+        }
+        Err(e) => {
+            log::error!("Failed to get the operator request code: {}", e);
+            SyncReturn(false)
+        }
+    }
+}
+
+/// PolyDesk (No. 45): only a Windows administrator may approve a key request.
+pub fn cm_polydesk_user_is_admin() -> SyncReturn<bool> {
+    #[cfg(windows)]
+    return SyncReturn(crate::platform::polydesk_current_user_is_admin());
+    #[cfg(not(windows))]
+    SyncReturn(false)
+}
+
+/// PolyDesk (No. 45): key request, approval and refusal go to the journal.
+pub fn cm_polydesk_journal(conn_id: i32, event: String) {
+    crate::incoming_journal::note(conn_id, &event);
+}
+
+/// PolyDesk (No. 33): starts or stops the local API to match the settings.
+pub fn main_polydesk_api_apply() {
+    crate::polydesk_api::apply();
+}
+
+/// PolyDesk (No. 33): the API token; `renew` replaces it.
+pub fn main_polydesk_api_token(renew: bool) -> SyncReturn<String> {
+    SyncReturn(if renew {
+        crate::polydesk_api::new_token()
+    } else {
+        crate::polydesk_api::token()
+    })
+}
+
+/// PolyDesk (No. 51, stage 3): the main window's answer to an AI terminal
+/// request.
+pub fn main_polydesk_ai_reply(req: u64, json: String) {
+    crate::polydesk_ai::reply(req, json);
+}
+
+/// PolyDesk (No. 51): adds polydesk-mcp to Claude Desktop. Returns the
+/// settings file, or `error: …`.
+pub fn main_polydesk_mcp_connect() -> String {
+    #[cfg(windows)]
+    return crate::polydesk_api::connect_claude_desktop().unwrap_or_else(|e| format!("error: {e}"));
+    #[cfg(not(windows))]
+    return "error: not supported".to_owned();
+}
+
+/// PolyDesk (No. 50): logs and settings without secrets on the desktop.
+/// Returns the path, or `error: …`.
+pub fn main_polydesk_debug_report() -> String {
+    #[cfg(windows)]
+    return crate::polydesk_diag::collect_report().unwrap_or_else(|e| format!("error: {e}"));
+    #[cfg(not(windows))]
+    return "error: not supported".to_owned();
+}
+
 pub fn main_get_incoming_sessions() -> SyncReturn<String> {
     SyncReturn(crate::incoming_journal::sessions_json())
 }
@@ -1203,6 +1272,16 @@ pub fn main_add_peer_port_forward(
         .port_forwards
         .push((local_port, remote_host, remote_port));
     config.store(&id);
+}
+
+/// Removes a device's saved TCP tunnel rule.
+pub fn main_remove_peer_port_forward(id: String, local_port: i32) {
+    let mut config = PeerConfig::load(&id);
+    let len = config.port_forwards.len();
+    config.port_forwards.retain(|pf| pf.0 != local_port);
+    if config.port_forwards.len() != len {
+        config.store(&id);
+    }
 }
 
 pub fn main_uri_prefix_sync() -> SyncReturn<String> {
@@ -1560,6 +1639,8 @@ fn load_recent_peers(
 }
 
 pub fn main_load_recent_peers() {
+    #[cfg(windows)]
+    crate::polydesk_diag::count(crate::polydesk_diag::Event::LoadRecentPeers);
     let push_to_flutter = |peers, ids| {
         let mut data = HashMap::from([("name", "load_recent_peers".to_owned()), ("peers", peers)]);
         if let Some(ids) = ids {
@@ -1630,6 +1711,8 @@ pub fn main_load_recent_peers_for_ab(filter: String) -> String {
 }
 
 pub fn main_load_fav_peers() {
+    #[cfg(windows)]
+    crate::polydesk_diag::count(crate::polydesk_diag::Event::LoadFavPeers);
     let push_to_flutter = |peers| {
         let data = HashMap::from([("name", "load_fav_peers".to_owned()), ("peers", peers)]);
         let _res = flutter::push_global_event(
@@ -1672,6 +1755,8 @@ pub fn main_load_fav_peers() {
 }
 
 pub fn main_load_lan_peers() {
+    #[cfg(windows)]
+    crate::polydesk_diag::count(crate::polydesk_diag::Event::LoadLanPeers);
     let data = HashMap::from([
         ("name", "load_lan_peers".to_owned()),
         (
@@ -2428,6 +2513,8 @@ pub fn session_register_gpu_texture(
 }
 
 pub fn query_onlines(ids: Vec<String>) {
+    #[cfg(windows)]
+    crate::polydesk_diag::count(crate::polydesk_diag::Event::QueryOnlines);
     let _ = flutter::async_tasks::query_onlines(ids);
 }
 

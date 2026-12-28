@@ -118,6 +118,9 @@ pub const LOGIN_MSG_PASSWORD_EMPTY: &str = "Empty Password";
 pub const LOGIN_MSG_PASSWORD_WRONG: &str = "Wrong Password";
 pub const LOGIN_MSG_2FA_WRONG: &str = "Wrong 2FA Code";
 pub const REQUIRE_2FA: &'static str = "2FA Required";
+/// PolyDesk: the operator key gives no administrator terminal here; the
+/// device asks for a Windows administrator login instead.
+pub const POLYDESK_TERMINAL_ADMIN_LOGIN: &str = "polydesk-terminal-admin-login";
 pub const LOGIN_MSG_NO_PASSWORD_ACCESS: &str = "No Password Access";
 pub const LOGIN_MSG_OFFLINE: &str = "Offline";
 pub const LOGIN_SCREEN_WAYLAND: &str = "Wayland login screen is not supported";
@@ -3899,6 +3902,8 @@ impl LoginConfigHandler {
             ConnType::TERMINAL => {
                 let mut terminal = Terminal::new();
                 terminal.service_id = self.get_option(self.get_key_terminal_service_id());
+                terminal.polydesk_admin =
+                    self.is_terminal_admin && crate::operator_auth::operator_key_state() == "ok";
                 lr.set_terminal(terminal);
             }
             _ => {}
@@ -3959,9 +3964,9 @@ impl LoginConfigHandler {
     }
 
     pub fn get_conn_token(&self) -> Option<String> {
-        if self.password.is_empty() {
-            return None;
-        }
+        // PolyDesk: the token carries the session id even without a password
+        // (approval or operator key sign-in), so other connections of this
+        // session open without a second sign-in.
         serde_json::to_string(&ConnToken {
             password: self.password.clone(),
             password_source: self.password_source.clone(),
@@ -4534,6 +4539,12 @@ lazy_static::lazy_static! {
             text: "Login screen using Wayland is not supported",
             link: "https://github.com/polydesk-app/polydesk/blob/master/docs/client.md#login-screen",
             try_again: true,
+        }), (POLYDESK_TERMINAL_ADMIN_LOGIN, LoginErrorMsgBox{
+            msgtype: "terminal-admin-login",
+            title: "",
+            text: "",
+            link: "",
+            try_again: true,
         }), (LOGIN_MSG_NO_PASSWORD_ACCESS, LoginErrorMsgBox{
             msgtype: "wait-remote-accept-nook",
             title: "Prompt",
@@ -4784,7 +4795,10 @@ pub async fn handle_hash(
 
     let is_terminal_admin = lc.read().unwrap().is_terminal_admin;
     let is_terminal = lc.read().unwrap().conn_type.eq(&ConnType::TERMINAL);
-    if is_terminal && is_terminal_admin {
+    // PolyDesk: with an operator key the device decides by the key's rights; it
+    // asks for a Windows login (POLYDESK_TERMINAL_ADMIN_LOGIN) only if needed.
+    let admin_by_key = crate::operator_auth::operator_key_state() == "ok";
+    if is_terminal && is_terminal_admin && !admin_by_key {
         if request_approval {
             interface.msgbox("terminal-admin-login-request-approval", "", "", "");
         } else if password.is_empty() {

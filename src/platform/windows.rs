@@ -1224,6 +1224,41 @@ pub fn get_available_sessions(name: bool) -> Vec<WindowsSession> {
     v
 }
 
+/// PolyDesk: the Desktop folder of the user signed in to the active session,
+/// as Explorer shows it, so OneDrive and other redirection are followed.
+pub fn polydesk_active_user_desktop() -> Option<String> {
+    use windows::Win32::{
+        System::Com::CoTaskMemFree,
+        UI::Shell::{FOLDERID_Desktop, SHGetKnownFolderPath, KF_FLAG_DEFAULT},
+    };
+    let session = get_current_session_id(false);
+    let token = if session == u32::MAX {
+        NULL as HANDLE
+    } else {
+        get_user_token(session, true)
+    };
+    // Without a user token (not running as a service) this is our own user.
+    let owner = if token.is_null() {
+        None
+    } else {
+        Some(WinHANDLE(token as _))
+    };
+    let path = unsafe { SHGetKnownFolderPath(&FOLDERID_Desktop, KF_FLAG_DEFAULT, owner) };
+    if !token.is_null() {
+        unsafe { CloseHandle(token) };
+    }
+    let path = match path {
+        Ok(p) => p,
+        Err(e) => {
+            log::debug!("Desktop folder of the active user: {e}");
+            return None;
+        }
+    };
+    let text = unsafe { path.to_string() }.ok();
+    unsafe { CoTaskMemFree(Some(path.0 as _)) };
+    text.filter(|t| !t.is_empty())
+}
+
 pub fn get_active_user_home() -> Option<PathBuf> {
     let username = get_active_username();
     if !username.is_empty() {
@@ -2926,6 +2961,79 @@ pub fn get_logon_user_token(user: &str, pwd: &str) -> ResultType<HANDLE> {
 // If the provided token is an impersonation token, it duplicates it to a primary token.
 // If the provided token is already a primary token, it returns it as is.
 // The caller is responsible for closing the returned token handle.
+/// PolyDesk: the full administrator token of a logged-on user. A UAC-filtered
+/// token gives its linked elevated token (a primary token for SYSTEM, which
+/// holds SeTcbPrivilege). Takes ownership of `user_token`.
+pub fn get_elevated_token(user_token: HANDLE) -> ResultType<HANDLE> {
+    use base::platform::windows::RAIIHandle;
+    use winapi::um::{
+        securitybaseapi::DuplicateTokenEx,
+        winnt::{
+            TokenElevationType, TokenElevationTypeFull, TokenElevationTypeLimited,
+            TokenLinkedToken, TokenPrimary, MAXIMUM_ALLOWED, TOKEN_ELEVATION_TYPE,
+            TOKEN_LINKED_TOKEN,
+        },
+    };
+    if user_token.is_null() || user_token == INVALID_HANDLE_VALUE {
+        bail!("Invalid user token provided");
+    }
+    let _owned = RAIIHandle(user_token);
+    unsafe {
+        let mut elevation_type: TOKEN_ELEVATION_TYPE = 0;
+        let mut len: DWORD = 0;
+        if GetTokenInformation(
+            user_token,
+            TokenElevationType,
+            &mut elevation_type as *mut _ as *mut _,
+            mem::size_of::<TOKEN_ELEVATION_TYPE>() as DWORD,
+            &mut len,
+        ) == FALSE
+        {
+            bail!(
+                "Failed to get token elevation type, error {}",
+                io::Error::last_os_error()
+            );
+        }
+        if elevation_type == TokenElevationTypeLimited {
+            let mut linked: TOKEN_LINKED_TOKEN = mem::zeroed();
+            if GetTokenInformation(
+                user_token,
+                TokenLinkedToken,
+                &mut linked as *mut _ as *mut _,
+                mem::size_of::<TOKEN_LINKED_TOKEN>() as DWORD,
+                &mut len,
+            ) == FALSE
+            {
+                bail!(
+                    "Failed to get linked token, error {}",
+                    io::Error::last_os_error()
+                );
+            }
+            return Ok(linked.LinkedToken);
+        }
+        // UAC off, or already elevated: the token is either full or not admin.
+        if elevation_type == TokenElevationTypeFull || is_user_token_admin(user_token)? {
+            let mut dup: HANDLE = std::ptr::null_mut();
+            if DuplicateTokenEx(
+                user_token,
+                MAXIMUM_ALLOWED,
+                std::ptr::null_mut(),
+                SecurityImpersonation,
+                TokenPrimary,
+                &mut dup,
+            ) == FALSE
+            {
+                bail!(
+                    "Failed to duplicate token, error {}",
+                    io::Error::last_os_error()
+                );
+            }
+            return Ok(dup);
+        }
+        bail!("the logged-on user is not an administrator")
+    }
+}
+
 pub fn ensure_primary_token(user_token: HANDLE) -> ResultType<HANDLE> {
     if user_token.is_null() || user_token == INVALID_HANDLE_VALUE {
         bail!("Invalid user token provided");
@@ -2964,6 +3072,23 @@ pub fn ensure_primary_token(user_token: HANDLE) -> ResultType<HANDLE> {
             Ok(user_token)
         }
     }
+}
+
+/// PolyDesk (No. 45): whether the user running this process is in the
+/// Administrators group (also when UAC keeps the group deny-only).
+pub fn polydesk_current_user_is_admin() -> bool {
+    let mut token: HANDLE = NULL as _;
+    unsafe {
+        if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) == FALSE {
+            return false;
+        }
+    }
+    let res = is_user_token_admin(token).unwrap_or_else(|e| {
+        log::warn!("Administrator check failed: {e}");
+        false
+    });
+    unsafe { CloseHandle(token) };
+    res
 }
 
 pub fn is_user_token_admin(user_token: HANDLE) -> ResultType<bool> {

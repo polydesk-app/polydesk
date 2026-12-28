@@ -834,6 +834,9 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
       }
     }));
 
+    if (widget.ffi.connType == ConnType.defaultConn && isDesktop) {
+      toolbarItems.add(_PolyDeskSessionButtons(id: widget.id, ffi: widget.ffi));
+    }
     toolbarItems
         .add(_ControlMenu(id: widget.id, ffi: widget.ffi, state: widget.state));
     if (bind.mainGetBuildinOption(key: kOptionHideToolbarDisplaySettings) !=
@@ -857,6 +860,9 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
     }
     if (!isWeb) toolbarItems.add(_RecordMenu());
     toolbarItems.add(_CloseMenu(id: widget.id, ffi: widget.ffi));
+    if (isHorizontal) {
+      toolbarItems.add(_ConnectionTypeBadge(id: widget.id));
+    }
     final toolbarBorderRadius = BorderRadius.all(Radius.circular(4.0));
     // innerAxis: how the toolbar icons themselves flow.
     // outerAxis: how the toolbar block and the handle stack against each other
@@ -3005,6 +3011,98 @@ class _RecordMenu extends StatelessWidget {
   }
 }
 
+/// PolyDesk: a Material icon centred in a full toolbar-size box, so the
+/// button gets the same coloured square as the SVG buttons next to it.
+Widget _polyDeskIcon(IconData icon) => SizedBox(
+      width: _ToolbarTheme.buttonSize,
+      height: _ToolbarTheme.buttonSize,
+      child: Center(child: Icon(icon, size: 20, color: Colors.white)),
+    );
+
+/// PolyDesk: Files and Tunnel open over the current session's token, so no
+/// second password or approval is needed.
+class _PolyDeskSessionButtons extends StatelessWidget {
+  final String id;
+  final FFI ffi;
+  const _PolyDeskSessionButtons({Key? key, required this.id, required this.ffi})
+      : super(key: key);
+
+  void _open(BuildContext context,
+      {bool isFileTransfer = false,
+      bool isTcpTunneling = false,
+      bool isTerminalAdmin = false}) {
+    if (isTerminalAdmin) setEnvTerminalAdmin();
+    connect(context, id,
+        loginMethod: bind.sessionGetCommonSync(
+                sessionId: ffi.sessionId, key: 'login_method', param: '') ??
+            '',
+        isFileTransfer: isFileTransfer,
+        isTcpTunneling: isTcpTunneling,
+        isTerminal: isTerminalAdmin,
+        connToken: bind.sessionGetConnToken(sessionId: ffi.sessionId));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      _IconMenuButton(
+        icon: _polyDeskIcon(Icons.folder_outlined),
+        tooltip: 'Files',
+        onPressed: () => _open(context, isFileTransfer: true),
+        color: _ToolbarTheme.blueColor,
+        hoverColor: _ToolbarTheme.hoverBlueColor,
+      ),
+      if (bind.mainGetBuildinOption(key: kOptionHideToolbarTcpTunneling) !=
+          'Y')
+        _IconMenuButton(
+          icon: _polyDeskIcon(Icons.alt_route),
+          tooltip: 'Tunnel',
+          onPressed: () => _open(context, isTcpTunneling: true),
+          color: _ToolbarTheme.blueColor,
+          hoverColor: _ToolbarTheme.hoverBlueColor,
+        ),
+      if (!isTerminalMenuHidden() &&
+          ffi.ffiModel.pi.platform == kPeerPlatformWindows)
+        _IconMenuButton(
+          icon: _polyDeskIcon(Icons.admin_panel_settings_outlined),
+          tooltip: 'Terminal (Run as administrator)',
+          onPressed: () => _open(context, isTerminalAdmin: true),
+          color: _ToolbarTheme.blueColor,
+          hoverColor: _ToolbarTheme.hoverBlueColor,
+        ),
+    ]);
+  }
+}
+
+/// PolyDesk: "Direct" or "Via relay" next to the toolbar.
+class _ConnectionTypeBadge extends StatelessWidget {
+  final String id;
+  const _ConnectionTypeBadge({Key? key, required this.id}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final t = ConnectionTypeState.find(id);
+      if (!t.isValid()) return const Offstage();
+      final relay = t.direct.value == ConnectionType.strIndirect;
+      final color = relay ? const Color(0xFFD97706) : const Color(0xFF059669);
+      return Container(
+        margin: const EdgeInsets.symmetric(horizontal: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.12),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text(
+          translate(relay ? 'Via relay' : 'Direct'),
+          style: TextStyle(
+              fontSize: 12, color: color, fontWeight: FontWeight.w600),
+        ),
+      );
+    });
+  }
+}
+
 class _CloseMenu extends StatelessWidget {
   final String id;
   final FFI ffi;
@@ -3015,7 +3113,7 @@ class _CloseMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     return _IconMenuButton(
       assetName: 'assets/close.svg',
-      tooltip: 'Close',
+      tooltip: 'Disconnect',
       onPressed: () async {
         if (await showConnEndAuditDialogCloseCanceled(ffi: ffi)) {
           return;

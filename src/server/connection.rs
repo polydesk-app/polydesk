@@ -408,6 +408,10 @@ pub struct Connection<'a> {
     tunnel_needs_key: bool,
     // Name of the operator whose key was accepted for this login.
     operator_name: Option<String>,
+    /// Signed in over an already authorized session of the same peer.
+    session_reuse: bool,
+    /// Administrator terminal granted by the operator key (Windows).
+    terminal_admin_by_key: bool,
     keyboard: bool,
     clipboard: bool,
     audio: bool,
@@ -664,6 +668,8 @@ impl Connection<'_> {
             privacy_preparation: None,
             tunnel_needs_key: false,
             operator_name: None,
+            session_reuse: false,
+            terminal_admin_by_key: false,
             control_permissions,
             last_test_delay: None,
             network_delay: 0,
@@ -1936,7 +1942,7 @@ impl Connection<'_> {
         let mut pf = pf.clone();
         let (mut addr, is_rdp) = Self::normalize_port_forward_target(&mut pf);
         self.port_forward_address = addr.clone();
-        match timeout(3000, TcpStream::connect(&addr)).await {
+        match timeout(3000, crate::polydesk_scan::connect_target(&addr)).await {
             Ok(Ok(sock)) => {
                 self.port_forward_socket = Some(Framed::new(sock, BytesCodec::new()));
                 true
@@ -2113,6 +2119,11 @@ impl Connection<'_> {
                 "supported_privacy_mode_impl".into(),
                 json!(privacy_mode::get_supported_privacy_mode_impl()),
             );
+            if self.file_transfer.is_some() {
+                if let Some(desktop) = crate::platform::polydesk_active_user_desktop() {
+                    platform_additions.insert("polydesk_desktop".into(), json!(desktop));
+                }
+            }
         }
         #[cfg(target_os = "macos")]
         {
@@ -2546,6 +2557,7 @@ impl Connection<'_> {
             privacy_mode: self.privacy_mode,
             from_switch: self.from_switch,
             login: match &self.operator_name {
+                _ if self.session_reuse => "session".to_owned(),
                 Some(n) => format!("key:{}", n),
                 None if authorized => "password".to_owned(),
                 None => "approval".to_owned(),
@@ -2582,6 +2594,9 @@ impl Connection<'_> {
         peer_name: &str,
     ) -> Option<bool> {
         use crate::operator_auth::{self, AuthMode};
+        if let Some(keep_alive) = self.check_terminal_admin_by_key(auth, username).await {
+            return Some(keep_alive);
+        }
         let mode = operator_auth::auth_mode();
         if mode == AuthMode::Off {
             return self.refuse_tunnel_without_key().await;
@@ -2611,6 +2626,40 @@ impl Connection<'_> {
                     return Some(false);
                 }
                 self.try_start_cm(peer_id.to_owned(), peer_name.to_owned(), self.authorized);
+                Some(true)
+            }
+        }
+    }
+
+    /// PolyDesk: a terminal asked to run as administrator with no Windows login
+    /// runs so only for an operator key granted `terminal_admin`; without such
+    /// a key the client is asked for a Windows administrator login as before.
+    async fn check_terminal_admin_by_key(
+        &mut self,
+        auth: Option<&OperatorAuth>,
+        username: &str,
+    ) -> Option<bool> {
+        let wants = self.terminal
+            && self.lr.os_login.username.trim().is_empty()
+            && matches!(self.lr.union.as_ref(),
+                Some(login_request::Union::Terminal(t)) if t.polydesk_admin);
+        if !wants {
+            return None;
+        }
+        match auth.and_then(|a| crate::operator_auth::verify_login(a, &self.hash, username)) {
+            Some(op) if op.terminal_admin => {
+                self.terminal_admin_by_key = true;
+                None
+            }
+            Some(op) => {
+                log::warn!("Administrator terminal not allowed for operator {}", op.name);
+                self.send_login_error(crate::client::POLYDESK_TERMINAL_ADMIN_LOGIN)
+                    .await;
+                Some(true)
+            }
+            None => {
+                self.send_login_error(crate::client::POLYDESK_TERMINAL_ADMIN_LOGIN)
+                    .await;
                 Some(true)
             }
         }
@@ -2922,6 +2971,22 @@ impl Connection<'_> {
         false
     }
 
+    /// Whether another authorized connection with this peer's session key is open
+    /// right now. The session id is a random u64 the peer got from its own
+    /// authorized connection, so only that peer can present it.
+    fn has_authorized_session_conn(&self) -> bool {
+        if self.lr.session_id == 0 {
+            return false;
+        }
+        let key = self.session_key();
+        let id = self.inner.id();
+        AUTHED_CONNS
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|c| c.conn_id != id && c.session_key == key)
+    }
+
     fn is_recent_session(&mut self, tfa: bool) -> bool {
         SESSIONS
             .lock()
@@ -3051,10 +3116,12 @@ impl Connection<'_> {
             Some(login_request::Union::Terminal(t)) => {
                 let Terminal {
                     service_id,
+                    polydesk_admin,
                     special_fields: _,
                 } = t;
                 push(b"terminal");
                 push(service_id.as_bytes());
+                push(&[*polydesk_admin as u8]);
             }
             Some(login_request::Union::PortForward(pf)) => {
                 let PortForward {
@@ -3311,6 +3378,19 @@ impl Connection<'_> {
                 .await
             {
                 return keep_alive;
+            }
+
+            // PolyDesk: files, camera, terminal etc. opened from a session that is
+            // already authorized (by password, approval or key) need no second sign-in.
+            // Tunnels still need an operator key: check_operator_auth refused them above.
+            if self.has_authorized_session_conn() {
+                log::info!("Sign-in over the authorized session of {}", lr.my_id);
+                self.session_reuse = true;
+                if !self.send_logon_response_and_keep_alive().await {
+                    return false;
+                }
+                self.try_start_cm(lr.my_id.clone(), lr.my_name.clone(), self.authorized);
+                return true;
             }
 
             if (password::approve_mode() == ApproveMode::Click && !allow_logon_screen_password)
@@ -4208,6 +4288,12 @@ impl Connection<'_> {
                         self.chat_unanswered = true;
                         self.update_auto_disconnect_timer();
                     }
+                    Some(misc::Union::PolydeskOperatorRequest(code)) => {
+                        // The CM shows the request; it is the same version.
+                        if let Some(text) = crate::operator_auth::cm_request_text(&code) {
+                            self.send_to_cm(ipc::Data::ChatMessage { text });
+                        }
+                    }
                     Some(misc::Union::Option(o)) => {
                         if self.authed_conn_type() == Some(AuthConnType::Remote) {
                             self.update_options(&o).await;
@@ -4446,6 +4532,9 @@ impl Connection<'_> {
             return Some("No active console user logged on, please connect and logon first.");
         }
 
+        if crate::platform::is_installed() && self.terminal_admin_by_key {
+            return self.handle_installed_user_admin();
+        }
         if crate::platform::is_installed() {
             return self.handle_installed_user();
         }
@@ -4484,6 +4573,36 @@ impl Connection<'_> {
             Err(e) => {
                 log::error!("Failed to get logon user token: {}", e);
                 Some(TERMINAL_OS_LOGIN_FAILED_MSG)
+            }
+        }
+    }
+
+    /// PolyDesk: the logged-on user's own token with full administrator rights
+    /// (the elevated half of a UAC-filtered token).
+    #[cfg(target_os = "windows")]
+    fn handle_installed_user_admin(&mut self) -> Option<&'static str> {
+        let session_id = crate::platform::get_current_session_id(true);
+        if session_id == 0xFFFFFFFF {
+            return Some("Failed to get current session id.");
+        }
+        let token = crate::platform::get_user_token(session_id, true);
+        if token.is_null() {
+            log::error!(
+                "Failed to get user token for terminal action, {}",
+                std::io::Error::last_os_error()
+            );
+            return Some("Failed to get user token.");
+        }
+        match crate::platform::get_elevated_token(token) {
+            Ok(t) => {
+                self.terminal_user_token = Some(TerminalUserToken::CurrentLogonUser(
+                    crate::terminal_service::UserToken::new(t as usize),
+                ));
+                None
+            }
+            Err(e) => {
+                log::warn!("Administrator terminal refused: {}", e);
+                Some("The user of this computer is not an administrator.")
             }
         }
     }
@@ -6406,6 +6525,10 @@ impl Connection<'_> {
     }
 
     fn is_file_transfer_scoped_misc(misc: &Misc) -> bool {
+        // PolyDesk: chat without a screen session runs over file transfer.
+        if matches!(misc.union.as_ref(), Some(misc::Union::ChatMessage(_))) {
+            return true;
+        }
         #[cfg(windows)]
         if matches!(misc.union.as_ref(), Some(misc::Union::SelectedSid(_))) {
             return true;

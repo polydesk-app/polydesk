@@ -1487,6 +1487,17 @@ class FfiModel with ChangeNotifier {
         }
       }
     }
+    // PolyDesk: a file transfer reads the peer's Desktop folder from here.
+    if (connType == ConnType.fileTransfer) {
+      final platformAdditions = evt['platform_additions'];
+      if (platformAdditions != null && platformAdditions != '') {
+        try {
+          _pi.platformAdditions = json.decode(platformAdditions);
+        } catch (e) {
+          debugPrint('Failed to decode platformAdditions $e');
+        }
+      }
+    }
 
     _pi.isSet.value = true;
     stateGlobal.resetLastResolutionGroupValues(peerId);

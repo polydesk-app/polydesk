@@ -13,6 +13,8 @@ import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/utils/multi_window_manager.dart';
 import 'package:get/get.dart';
 
+import 'polydesk_bg_tunnels.dart';
+
 const _kOptionTunnels = 'polydesk-tunnels';
 const _kTypes = ['rdp', 'ssh', 'vnc', 'tcp'];
 
@@ -25,6 +27,8 @@ class PolyDeskTunnel {
   String host;
   int port;
   int localPort;
+  // PolyDesk (No. 9): started in the background when PolyDesk starts.
+  bool autostart;
 
   PolyDeskTunnel(
       {this.name = '',
@@ -32,7 +36,8 @@ class PolyDeskTunnel {
       required this.type,
       this.host = 'localhost',
       required this.port,
-      required this.localPort});
+      required this.localPort,
+      this.autostart = false});
 
   factory PolyDeskTunnel.fromJson(Map<String, dynamic> j) => PolyDeskTunnel(
         name: '${j['name'] ?? ''}',
@@ -41,6 +46,7 @@ class PolyDeskTunnel {
         host: '${j['host'] ?? 'localhost'}',
         port: int.tryParse('${j['port']}') ?? 0,
         localPort: int.tryParse('${j['localPort']}') ?? 0,
+        autostart: j['autostart'] == true,
       );
 
   Map<String, dynamic> toJson() => {
@@ -50,6 +56,7 @@ class PolyDeskTunnel {
         'host': host,
         'port': port,
         'localPort': localPort,
+        if (autostart) 'autostart': true,
       };
 
   String get title => name.isNotEmpty ? name : '$host:$port';
@@ -94,10 +101,17 @@ List<PolyDeskTunnel> loadPolyDeskTunnels() {
   }
 }
 
-Future<void> savePolyDeskTunnels(List<PolyDeskTunnel> list) =>
-    bind.mainSetLocalOption(
-        key: _kOptionTunnels,
-        value: list.isEmpty ? '' : jsonEncode(list.map((e) => e.toJson()).toList()));
+/// Bumped on every save, so an open Tunnels section reloads the list even
+/// when the tunnel was added elsewhere (for example from Device network).
+final polyDeskTunnelsRevision = ValueNotifier<int>(0);
+
+Future<void> savePolyDeskTunnels(List<PolyDeskTunnel> list) async {
+  await bind.mainSetLocalOption(
+      key: _kOptionTunnels,
+      value:
+          list.isEmpty ? '' : jsonEncode(list.map((e) => e.toJson()).toList()));
+  polyDeskTunnelsRevision.value++;
+}
 
 TunnelClientKind? _clientKind(PolyDeskTunnel t) {
   switch (t.type) {
@@ -111,14 +125,11 @@ TunnelClientKind? _clientKind(PolyDeskTunnel t) {
   return tunnelClientKind(t.port);
 }
 
-/// Saves the rule for the device, opens its tunnel session and, when asked,
-/// the matching client once the local port is listening.
+/// Starts the tunnel in the background (No. 9) and, when asked, the matching
+/// client once the local port is listening.
 Future<void> startPolyDeskTunnel(BuildContext context, PolyDeskTunnel t,
     {bool openClient = true}) async {
-  await bind.mainAddPeerPortForward(
-      id: t.id, localPort: t.localPort, remoteHost: t.host, remotePort: t.port);
-  connect(context, t.id,
-      isTcpTunneling: true, connToken: bind.mainGetPeerConnToken(id: t.id));
+  await PolyDeskBgTunnels.start(t);
   if (openClient) {
     Future.delayed(const Duration(seconds: 4), () => openPolyDeskTunnelClient(t));
   }
@@ -131,9 +142,12 @@ void openPolyDeskTunnelClient(PolyDeskTunnel t) {
 
 String _plainId(String id) => id.replaceAll(' ', '');
 
-/// Running rules of all open tunnel windows: device id -> local ports.
+/// Running rules of the background tunnels and of all open tunnel windows:
+/// device id -> local ports.
 Future<Map<String, Set<int>>> polyDeskRunningTunnels() async {
   final result = <String, Set<int>>{};
+  PolyDeskBgTunnels.running().forEach(
+      (id, ports) => result.putIfAbsent(id, () => {}).addAll(ports));
   for (final wid in rustDeskWinManager.portForwardWindowIds()) {
     try {
       final res =
@@ -151,6 +165,7 @@ Future<Map<String, Set<int>>> polyDeskRunningTunnels() async {
 }
 
 Future<void> stopPolyDeskTunnel(PolyDeskTunnel t) async {
+  await PolyDeskBgTunnels.stop(t);
   for (final wid in rustDeskWinManager.portForwardWindowIds()) {
     try {
       await DesktopMultiWindow.invokeMethod(wid, kPolyDeskTunnelStop,
@@ -176,6 +191,7 @@ class _PolyDeskTunnelsPageState extends State<PolyDeskTunnelsPage> {
   final nameCtrl = TextEditingController();
   String type = 'rdp';
   bool openClient = true;
+  bool autostart = false;
   String msg = '';
   Map<String, Set<int>> running = {};
   Timer? _statusTimer;
@@ -183,6 +199,8 @@ class _PolyDeskTunnelsPageState extends State<PolyDeskTunnelsPage> {
   @override
   void initState() {
     super.initState();
+    polyDeskTunnelsRevision.addListener(_reloadTunnels);
+    PolyDeskBgTunnels.revision.addListener(_refreshStatus);
     _refreshStatus();
     _statusTimer =
         Timer.periodic(const Duration(seconds: 3), (_) => _refreshStatus());
@@ -196,8 +214,14 @@ class _PolyDeskTunnelsPageState extends State<PolyDeskTunnelsPage> {
   bool _isRunning(PolyDeskTunnel t) =>
       running[_plainId(t.id)]?.contains(t.localPort) ?? false;
 
+  void _reloadTunnels() {
+    if (mounted) setState(() => tunnels = loadPolyDeskTunnels());
+  }
+
   @override
   void dispose() {
+    polyDeskTunnelsRevision.removeListener(_reloadTunnels);
+    PolyDeskBgTunnels.revision.removeListener(_refreshStatus);
     _statusTimer?.cancel();
     for (final c in [idCtrl, hostCtrl, portCtrl, localCtrl, nameCtrl]) {
       c.dispose();
@@ -225,6 +249,7 @@ class _PolyDeskTunnelsPageState extends State<PolyDeskTunnelsPage> {
       localCtrl.text = '${t.localPort}';
       nameCtrl.text = t.name;
       type = t.type;
+      autostart = t.autostart;
       msg = '';
     });
   }
@@ -235,6 +260,7 @@ class _PolyDeskTunnelsPageState extends State<PolyDeskTunnelsPage> {
       idCtrl.clear();
       nameCtrl.clear();
       hostCtrl.text = 'localhost';
+      autostart = false;
       msg = '';
     });
     _setType('rdp');
@@ -258,7 +284,8 @@ class _PolyDeskTunnelsPageState extends State<PolyDeskTunnelsPage> {
         type: type,
         host: hostCtrl.text.trim().isEmpty ? 'localhost' : hostCtrl.text.trim(),
         port: port,
-        localPort: local);
+        localPort: local,
+        autostart: autostart);
     setState(() {
       if (editing != null && editing! < tunnels.length) {
         tunnels[editing!] = t;
@@ -329,6 +356,12 @@ class _PolyDeskTunnelsPageState extends State<PolyDeskTunnelsPage> {
               const SizedBox(height: 2),
               Text('${t.id} → ${t.host}:${t.port} · localhost:${t.localPort}',
                   style: Theme.of(context).textTheme.bodySmall),
+              if (PolyDeskBgTunnels.error(t).isNotEmpty)
+                Text(PolyDeskBgTunnels.error(t),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 12, color: Color(0xFFDC2626))),
             ],
           ),
         ),
@@ -440,6 +473,11 @@ class _PolyDeskTunnelsPageState extends State<PolyDeskTunnelsPage> {
                 value: openClient,
                 onChanged: (v) => setState(() => openClient = v ?? true)),
             Text(translate('Open the client after start')),
+            const SizedBox(width: 16),
+            Checkbox(
+                value: autostart,
+                onChanged: (v) => setState(() => autostart = v ?? false)),
+            Text(translate('Start with PolyDesk')),
           ]),
           if (msg.isNotEmpty)
             Text(msg, style: const TextStyle(color: Colors.red))

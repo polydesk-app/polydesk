@@ -9,6 +9,7 @@ import 'package:flutter_hbb/models/ab_model.dart';
 import 'package:flutter_hbb/models/peer_tab_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
 import 'package:get/get.dart';
+import 'package:flutter_hbb/common/widgets/polydesk_tags.dart';
 import 'package:provider/provider.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 import 'package:window_manager/window_manager.dart';
@@ -62,7 +63,8 @@ RxString get peerSort {
 }
 
 // list for listener
-RxList<RxString> get obslist => [peerSearchText, peerSort].obs;
+RxList<RxString> get obslist =>
+    [peerSearchText, peerSort, polyDeskTagFilter].obs;
 
 final peerSearchTextController =
     TextEditingController(text: peerSearchText.value);
@@ -231,6 +233,8 @@ class _PeersViewState extends State<_PeersView>
   Widget _buildPeersView(Peers peers) {
     final updateEvent = peers.event;
     final body = ObxValue<RxList>((filters) {
+      // Read here so a label filter change rebuilds the list.
+      filters[2].value;
       return FutureBuilder<List<Peer>>(
         builder: (context, snapshot) {
           if (snapshot.hasData) {
@@ -364,6 +368,11 @@ class _PeersViewState extends State<_PeersView>
       String searchText, String sortedBy, List<Peer> peers) async {
     if (widget.peerFilter != null) {
       peers = peers.where((peer) => widget.peerFilter!(peer)).toList();
+    }
+    // PolyDesk: local label filter of the Devices page.
+    final tag = polyDeskTagFilter.value;
+    if (tag.isNotEmpty && widget.peerTabIndex != PeerTabIndex.ab) {
+      peers = peers.where((peer) => polyDeskPeerHasTag(peer.id, tag)).toList();
     }
 
     // fallback to id sorting

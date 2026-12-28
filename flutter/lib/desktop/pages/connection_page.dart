@@ -228,6 +228,9 @@ class _ConnectionPageState extends State<ConnectionPage>
 
   final _homeConnType = 'screen'.obs;
   final _homeApproval = false.obs;
+  // One instance: RecentPeersView reloads the recent peers in every build,
+  // and that reload makes the autocomplete loader rebuild this page.
+  late final Widget _homeRecentPeers = RecentPeersView();
 
   @override
   void initState() {
@@ -729,6 +732,12 @@ class _ConnectionPageState extends State<ConnectionPage>
         connect(context, id,
             isTerminal: true, loginMethod: login, connToken: token);
         break;
+      case 'terminal_admin':
+        // Windows devices: administrator by operator key, else Windows login.
+        setEnvTerminalAdmin();
+        connect(context, id,
+            isTerminal: true, loginMethod: login, connToken: token);
+        break;
       case 'tunnel':
         connect(context, id,
             isTcpTunneling: true, loginMethod: login, connToken: token);
@@ -762,6 +771,8 @@ class _ConnectionPageState extends State<ConnectionPage>
       ('file', translate('Files')),
       if (!isViewCameraMenuHidden()) ('camera', translate('Camera')),
       if (!isTerminalMenuHidden()) ('terminal', translate('Terminal')),
+      if (!isTerminalMenuHidden())
+        ('terminal_admin', translate('Terminal (admin)')),
       if (tunnels) ('tunnel', translate('Tunnel')),
       if (isWindows) ('rdp', 'RDP'),
       if (tunnels) ('ssh', 'SSH'),
@@ -827,7 +838,7 @@ class _ConnectionPageState extends State<ConnectionPage>
                                 child: Text(translate('All devices'))),
                         ]),
                         const SizedBox(height: 8),
-                        Expanded(child: RecentPeersView()),
+                        Expanded(child: _homeRecentPeers),
                       ],
                     );
                     if (widget.side == null) return recent;

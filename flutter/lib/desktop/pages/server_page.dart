@@ -18,6 +18,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../common.dart';
 import '../../common/widgets/chat_page.dart';
+import '../../common/formatter/id_formatter.dart';
 import '../../models/file_model.dart';
 import '../../models/platform_model.dart';
 import '../../models/server_model.dart';
@@ -461,9 +462,10 @@ class _CmHeaderState extends State<_CmHeader>
         gradient: LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
+          // PolyDesk (No. 42): dark header as in the mockup.
           colors: [
-            Color(0xff00bfe1),
-            Color(0xff0071ff),
+            Color(0xff1E293B),
+            Color(0xff0F172A),
           ],
         ),
       ),
@@ -483,6 +485,12 @@ class _CmHeaderState extends State<_CmHeader>
               mainAxisAlignment: MainAxisAlignment.start,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (!client.authorized)
+                  Text(
+                    translate('Incoming connection'),
+                    style: const TextStyle(
+                        color: Color(0xff99F6E4), fontSize: 12),
+                  ),
                 FittedBox(
                     child: Text(
                   client.name,
@@ -496,8 +504,11 @@ class _CmHeaderState extends State<_CmHeader>
                 )),
                 FittedBox(
                   child: Text(
-                    "(${client.peerId})",
-                    style: TextStyle(color: Colors.white, fontSize: 14),
+                    formatID(client.peerId),
+                    style: const TextStyle(
+                        color: Color(0xff94A3B8),
+                        fontSize: 13,
+                        fontFamily: 'monospace'),
                   ),
                 ),
                 if (client.type_() == ClientType.terminal)
@@ -1111,8 +1122,9 @@ class _CmControlPanel extends StatelessWidget {
                         handleAccept(context);
                         windowManager.minimize();
                       },
-                      text: 'Accept',
+                      text: 'Allow',
                       textColor: Colors.white,
+                      height: 40,
                     ),
                   ],
                 ),
@@ -1123,8 +1135,9 @@ class _CmControlPanel extends StatelessWidget {
                 color: Colors.transparent,
                 border: Border.all(color: Colors.grey),
                 onClick: handleDisconnect,
-                text: 'Cancel',
+                text: 'Decline',
                 textColor: null,
+                height: 40,
               ),
             ),
           ],
@@ -1141,7 +1154,8 @@ class _CmControlPanel extends StatelessWidget {
       required String text,
       required Color? textColor,
       String? tooltip,
-      GestureTapDownCallback? onTapDown}) {
+      GestureTapDownCallback? onTapDown,
+      double height = 28}) {
     assert(!(onClick == null && onTapDown == null));
     Widget textWidget;
     if (icon != null) {
@@ -1161,7 +1175,7 @@ class _CmControlPanel extends StatelessWidget {
     }
     final borderRadius = BorderRadius.circular(10.0);
     final btn = Container(
-      height: 28,
+      height: height,
       decoration: BoxDecoration(
           color: color, borderRadius: borderRadius, border: border),
       child: InkWell(
