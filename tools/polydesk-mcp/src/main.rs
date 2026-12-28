@@ -81,11 +81,12 @@ fn api_get(port: u16, token: &str, path: &str) -> Result<(u16, String), String> 
     let mut s = TcpStream::connect_timeout(&addr, Duration::from_secs(3))
         .map_err(|e| format!("PolyDesk local API is not reachable on 127.0.0.1:{port} ({e}). Is PolyDesk running with Settings → Tunnels → Local API on?"))?;
     s.set_read_timeout(Some(Duration::from_secs(10))).ok();
-    write!(
-        s,
+    // One write: `write!` on a socket sends each piece separately, and a server
+    // that reads once would see only "GET ".
+    let request = format!(
         "GET {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer {token}\r\nConnection: close\r\n\r\n"
-    )
-    .map_err(|e| e.to_string())?;
+    );
+    s.write_all(request.as_bytes()).map_err(|e| e.to_string())?;
     let mut raw = String::new();
     s.read_to_string(&mut raw).map_err(|e| e.to_string())?;
     let (head, body) = raw.split_once("\r\n\r\n").unwrap_or((raw.as_str(), ""));
