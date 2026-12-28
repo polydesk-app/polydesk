@@ -481,21 +481,23 @@ jobs:
           cargo build --locked --release
           cp target/release/polydesk-mcp.exe ../../rustdesk/
 
+      - name: Pack PolyDesk test build
+        # PolyDesk: one archive with the program (polydesk-mcp.exe included) and its symbols.
+        if: env.UPLOAD_ARTIFACT != 'true' && matrix.job.arch == 'x86_64'
+        shell: bash
+        run: |
+          mkdir -p dist/symbols
+          cp -r rustdesk dist/PolyDesk
+          cp target/release/librustdesk.pdb dist/symbols/ || echo "::warning::librustdesk.pdb not found"
+          printf 'PolyDesk test build\r\ncommit: %s\r\nrun: %s\r\n\r\nPolyDesk\\  - the program, start polydesk.exe\r\nsymbols\\   - librustdesk.pdb for crash stacks, not needed to run\r\n' \
+            "${GITHUB_SHA::7}" "${{ github.run_id }}" > dist/README.txt
+
       - name: Upload PolyDesk test build
         if: env.UPLOAD_ARTIFACT != 'true' && matrix.job.arch == 'x86_64'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: polydesk-windows-x64-test
-          path: rustdesk
-          retention-days: 7
-
-      - name: Upload PolyDesk symbols
-        if: env.UPLOAD_ARTIFACT != 'true' && matrix.job.arch == 'x86_64'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: polydesk-windows-x64-pdb
-          path: target/release/librustdesk.pdb
-          if-no-files-found: warn
+          path: dist
           retention-days: 7
 
       - name: Upload unsigned
