@@ -329,5 +329,16 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("polydesk_report_failed", "Could not collect the report: {}"),
         ("polydesk_mcp_connected", "Connected. Restart Claude Desktop. Settings: {}"),
         ("polydesk_mcp_failed", "Could not connect: {}"),
+        ("polydesk_tunnel_needs_key", "The device asks for a password: tunnels work only with an operator key"),
+        ("polydesk_tunnel_reconnecting", "Connection lost, reconnecting…"),
+        ("polydesk_ai_terminal_tip", "Each terminal needs your permission in a window; all commands and output are written to polydesk_ai.log"),
+        ("polydesk_ai_request_title", "The AI assistant asks for a terminal"),
+        ("polydesk_ai_request_device", "Device: {}"),
+        ("polydesk_ai_mode_user", "Mode: user"),
+        ("polydesk_ai_mode_admin", "Mode: administrator"),
+        ("polydesk_ai_request_minutes", "For {} min, then it closes by itself"),
+        ("polydesk_ai_request_tip", "The assistant will run commands on the device on your behalf. Everything is written to the log; «Disconnect AI» stops it at once."),
+        ("polydesk_ai_active", "AI assistant in a terminal: {}"),
+        ("polydesk_ai_until", "until {}"),
     ].iter().cloned().collect();
 }

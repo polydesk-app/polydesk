@@ -27,7 +27,9 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:window_size/window_size.dart' as window_size;
 import '../widgets/button.dart';
+import '../widgets/polydesk_ai.dart';
 import '../widgets/polydesk_sidebar.dart';
+import 'polydesk_bg_tunnels.dart';
 import 'polydesk_tunnels_page.dart';
 import 'polydesk_incoming_page.dart';
 import '../../common/widgets/peer_tab_page.dart';
@@ -114,7 +116,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         Expanded(
           child: Container(
             color: Theme.of(context).scaffoldBackgroundColor,
-            child: Obx(() => IndexedStack(
+            child: Column(children: [
+              const PolyDeskAiBanner(),
+              Expanded(child: Obx(() => IndexedStack(
                   index: _section.value,
                   children: [
                     ConnectionPage(
@@ -155,7 +159,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                       DesktopSettingPage(
                           initialTabkey: DesktopSettingPage.tabKeys[0]),
                   ],
-                )),
+                ))),
+            ]),
           ),
         ),
       ],
@@ -989,6 +994,10 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     polyDeskOpenSettings = _openSettings;
     // PolyDesk (No. 33): the local API runs in the main window only.
     bind.mainPolydeskApiApply();
+    // PolyDesk (No. 9): background tunnels live in the main window too.
+    PolyDeskBgTunnels.autostart();
+    // PolyDesk (No. 51, stage 3): AI terminal requests from the local API.
+    PolyDeskAi.register();
     _updateTimer = periodic_immediate(const Duration(seconds: 1), () async {
       await gFFI.serverModel.fetchID();
       final error = await bind.mainGetError();

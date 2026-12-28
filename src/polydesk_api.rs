@@ -8,7 +8,7 @@ use hbb_common::{
     rand::{rngs::OsRng, Rng},
 };
 use std::{
-    io::{BufRead, BufReader, Write},
+    io::{BufRead, BufReader, Read, Write},
     net::{TcpListener, TcpStream},
     sync::Mutex,
     time::Duration,
@@ -129,6 +129,7 @@ fn handle(stream: TcpStream) -> std::io::Result<()> {
     let mut first = String::new();
     reader.read_line(&mut first)?;
     let mut auth = String::new();
+    let mut length = 0usize;
     loop {
         let mut line = String::new();
         if reader.read_line(&mut line)? == 0 || line.trim().is_empty() {
@@ -137,13 +138,23 @@ fn handle(stream: TcpStream) -> std::io::Result<()> {
         if let Some((k, v)) = line.split_once(':') {
             if k.trim().eq_ignore_ascii_case("authorization") {
                 auth = v.trim().to_owned();
+            } else if k.trim().eq_ignore_ascii_case("content-length") {
+                length = v.trim().parse().unwrap_or(0);
             }
         }
     }
     let mut parts = first.split_whitespace();
     let method = parts.next().unwrap_or_default();
     let path = parts.next().unwrap_or_default();
-    let (status, body) = route(method, path, &auth);
+    // PolyDesk (No. 51): the AI terminal is the only request with a body.
+    let (status, body) = match path.strip_prefix("/api/v1/terminal/") {
+        Some(op) if method == "POST" && token_matches(&auth) && length <= 64 * 1024 => {
+            let mut buf = vec![0u8; length];
+            reader.read_exact(&mut buf)?;
+            crate::polydesk_ai::request(op, &String::from_utf8_lossy(&buf))
+        }
+        _ => route(method, path, &auth),
+    };
     let mut out = stream;
     write!(
         out,

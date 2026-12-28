@@ -1209,6 +1209,12 @@ pub fn main_polydesk_api_token(renew: bool) -> SyncReturn<String> {
     })
 }
 
+/// PolyDesk (No. 51, stage 3): the main window's answer to an AI terminal
+/// request.
+pub fn main_polydesk_ai_reply(req: u64, json: String) {
+    crate::polydesk_ai::reply(req, json);
+}
+
 /// PolyDesk (No. 51): adds polydesk-mcp to Claude Desktop. Returns the
 /// settings file, or `error: …`.
 pub fn main_polydesk_mcp_connect() -> String {

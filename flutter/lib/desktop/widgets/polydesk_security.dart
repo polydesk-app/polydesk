@@ -410,7 +410,9 @@ class PolyDeskApiSettings extends StatefulWidget {
 class _PolyDeskApiSettingsState extends State<PolyDeskApiSettings> {
   static const _kEnabled = 'polydesk-api';
   static const _kPort = 'polydesk-api-port';
+  static const _kAiTerminal = 'polydesk-ai-terminal';
   bool on = bind.mainGetLocalOption(key: _kEnabled) == 'Y';
+  bool aiTerminal = bind.mainGetLocalOption(key: _kAiTerminal) == 'Y';
   late final portCtrl = TextEditingController(
       text: bind.mainGetLocalOption(key: _kPort).isEmpty
           ? '21190'
@@ -485,6 +487,26 @@ class _PolyDeskApiSettingsState extends State<PolyDeskApiSettings> {
               ),
             ]),
             Text(translate('polydesk_api_tip'), style: small),
+            if (on) ...[
+              const SizedBox(height: 8),
+              Row(children: [
+                Switch(
+                  value: aiTerminal,
+                  onChanged: !widget.enabled
+                      ? null
+                      : (v) async {
+                          await bind.mainSetLocalOption(
+                              key: _kAiTerminal, value: v ? 'Y' : '');
+                          setState(() => aiTerminal = v);
+                        },
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                    child: Text(translate(
+                        'Allow the AI assistant to ask for a terminal'))),
+              ]),
+              Text(translate('polydesk_ai_terminal_tip'), style: small),
+            ],
             if (on && isWindows) ...[
               const SizedBox(height: 10),
               OutlinedButton.icon(
